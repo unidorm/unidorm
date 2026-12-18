@@ -44,9 +44,19 @@ class MatchingSummary(BaseModel):
     approved_at: datetime | None
 
 
+class AssignedRoomOut(BaseModel):
+    id: int
+    building: str
+    number: str
+    floor: int | None
+    assigned_at: datetime
+
+
 class DashboardOut(BaseModel):
     user: UserOut
     room_preference: RoomPreferenceOut
     gender: GenderOut
+    # The room the Housing Office placed the student in (shared or single), if any.
+    room: AssignedRoomOut | None = None
     survey: SurveySummary
     matching: MatchingSummary

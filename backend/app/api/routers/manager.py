@@ -26,6 +26,7 @@ from app.schemas.manager import (
     RoomOptionOut,
     RoomOut,
     Severity,
+    SingleRoomIn,
     StudentStatus,
 )
 from app.services import manager as service
@@ -116,3 +117,22 @@ def assign_room(
 ) -> ManagerGroupDetailOut:
     """Places an already approved group (approved without a room) in a room."""
     return service.assign_room(db, group_id, data.room_id, manager)
+
+
+@router.get("/students/{user_id}/single-room-options", response_model=list[RoomOptionOut])
+def single_room_options(user_id: int, db: Session = Depends(get_db)) -> list[RoomOptionOut]:
+    """Rooms for a student who asked for a single room; only free single rooms fit."""
+    return service.single_room_options(db, user_id)
+
+
+@router.post("/students/{user_id}/single-room", response_model=ManagerStudentOut)
+def assign_single_room(
+    user_id: int, data: SingleRoomIn, manager: User = Depends(require_manager), db: Session = Depends(get_db)
+) -> ManagerStudentOut:
+    """Places a single-room student alone in a free single room. Only an explicit manager action does this."""
+    return service.assign_single_room(db, user_id, data.room_id, manager)
+
+
+@router.delete("/students/{user_id}/single-room", response_model=ManagerStudentOut)
+def remove_single_room(user_id: int, db: Session = Depends(get_db)) -> ManagerStudentOut:
+    return service.remove_single_room(db, user_id)

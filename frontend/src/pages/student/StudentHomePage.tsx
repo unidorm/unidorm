@@ -66,8 +66,9 @@ function QuestionnaireCard({ dashboard }: { dashboard: Dashboard }) {
   } else if (survey.state === "not_needed") {
     body = (
       <FormMessage tone="success">
-        You asked for a single room, so you do not need the questionnaire. The Housing Office will review your
-        application.
+        {dashboard.room
+          ? `The Housing Office gave you single room ${dashboard.room.number} · ${dashboard.room.building} on ${formatDate(dashboard.room.assigned_at)}.`
+          : "You asked for a single room, so you do not need the questionnaire. The Housing Office will review your application."}
       </FormMessage>
     );
   } else if (survey.state === "submitted") {

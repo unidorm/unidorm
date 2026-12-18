@@ -640,3 +640,68 @@ def assign_room(db: Session, group_id: int, room_id: int, manager: User) -> Mana
     db.expire_all()
     return group_detail(db, group_id)
 
+
+
+# --- Single rooms -------------------------------------------------------------------------------
+
+
+def _single_student(db: Session, user_id: int, lock: bool = True) -> User:
+    query = select(User).where(User.id == user_id, User.role == UserRole.STUDENT)
+    user = db.scalar(query.with_for_update() if lock else query)
+    if user is None:
+        raise _not_found(f"No student with id {user_id}.")
+    return user
+
+
+def single_room_options(db: Session, user_id: int) -> list[RoomOptionOut]:
+    """Every room, with whether this single-room student could be placed in it now."""
+    user = _single_student(db, user_id, lock=False)
+    occupancy = _occupancy(db)
+    proposed = _groups(db, (GroupStatus.PROPOSED,))
+    options = []
+    for room in _all_rooms(db):
+        occupied = occupancy.get(room.id, 0)
+        reason = None
+        if room.room_type != RoomType.SINGLE:
+            reason = f"{room.room_type.value.title()} room; {user.full_name} asked for a single room."
+        elif occupied >= room.capacity:
+            reason = "Someone already lives here."
+        options.append(_room_out(room, occupied, proposed, RoomOptionOut, fits=reason is None, reason=reason))
+    return sorted(options, key=lambda option: (not option.fits, option.building, option.number))
+
+
+def assign_single_room(db: Session, user_id: int, room_id: int, manager: User) -> ManagerStudentOut:
+    """The manager's decision for a single-room request: places the student alone in a single room."""
+    user = _single_student(db, user_id)
+    if user.room_preference != RoomType.SINGLE:
+        raise _conflict(f"{user.full_name} asked for a shared room: place them with a roommate group.")
+    if db.scalar(select(RoomAssignment.id).where(RoomAssignment.user_id == user.id)):
+        raise _conflict(f"{user.full_name} already lives in a room.")
+    room = db.scalar(select(Room).where(Room.id == room_id).with_for_update())
+    if room is None:
+        raise _not_found("This room does not exist.")
+    if room.room_type != RoomType.SINGLE:
+        raise _conflict(f"Room {room.number} is a {room.room_type.value} room, not a single room.")
+    occupied = db.scalar(select(func.count()).select_from(RoomAssignment).where(RoomAssignment.room_id == room.id)) or 0
+    if occupied >= room.capacity:
+        raise _conflict(f"Someone already lives in room {room.number}.")
+    db.add(RoomAssignment(room_id=room.id, user_id=user.id, group_id=None, assigned_by_id=manager.id))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise _conflict(f"{user.full_name} was just placed in another room. Reload and try again.") from None
+    return next(s for s in list_students(db) if s.id == user.id)
+
+
+def remove_single_room(db: Session, user_id: int) -> ManagerStudentOut:
+    """Takes a single room away again (for example after an approved relocation request)."""
+    user = _single_student(db, user_id)
+    assignment = db.scalar(select(RoomAssignment).where(RoomAssignment.user_id == user.id))
+    if assignment is None:
+        raise _conflict(f"{user.full_name} does not live in a room.")
+    if assignment.group_id is not None:
+        raise _conflict("This student lives in a shared room: change it on the room group page.")
+    db.delete(assignment)
+    db.commit()
+    return next(s for s in list_students(db) if s.id == user.id)

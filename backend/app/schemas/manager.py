@@ -65,7 +65,7 @@ class OccupantOut(BaseModel):
     id: int
     full_name: str
     email: str
-    group_id: int
+    group_id: int | None  # None: a single room given directly
     assigned_at: datetime
 
 
@@ -194,3 +194,7 @@ class ApproveIn(BaseModel):
 class RoomOptionOut(RoomOut):
     fits: bool
     reason: str | None
+
+
+class SingleRoomIn(BaseModel):
+    room_id: int

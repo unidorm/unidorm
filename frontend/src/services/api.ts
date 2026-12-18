@@ -148,6 +148,13 @@ export const api = {
       apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/agreement`, { method: "POST" }),
     revokeGroup: (groupId: number) =>
       apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/revoke`, { method: "POST" }),
+    /** Single rooms: the manager places a single-room student alone in a free single room. */
+    singleRoomOptions: (userId: number, signal?: AbortSignal) =>
+      apiRequest<RoomOption[]>(`/api/manager/students/${userId}/single-room-options`, { signal }),
+    assignSingleRoom: (userId: number, roomId: number) =>
+      apiRequest<ManagerStudent>(`/api/manager/students/${userId}/single-room`, { method: "POST", body: { room_id: roomId } }),
+    removeSingleRoom: (userId: number) =>
+      apiRequest<ManagerStudent>(`/api/manager/students/${userId}/single-room`, { method: "DELETE" }),
     /** Phase 6: feedback results (anonymous) and relocation requests. */
     feedback: (signal?: AbortSignal) => apiRequest<ManagerFeedbackRound[]>("/api/manager/feedback", { signal }),
     setFeedbackOpen: (roundKey: string, open: boolean) =>

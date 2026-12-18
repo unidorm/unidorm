@@ -75,3 +75,11 @@ cd frontend && npm install && npm run dev        # http://localhost:5173
 
 - Running matching again replaces all open proposals, including ones changed by hand (the page warns first).
 - A student in another proposed group cannot be added directly; reject or change that group first.
+
+## Single rooms
+
+Students who ask for a single room skip the questionnaire and matching. The housing manager places them on the
+**Students** page: filter *Single room*, **Assign room**, choose a free single room (capacity 1). This creates a room
+assignment without a roommate group (`room_assignments.group_id` is empty), and there is no Roommate Agreement.
+**Remove** takes the room away again, for example after an approved relocation request. Endpoints:
+`GET /api/manager/students/{id}/single-room-options`, `POST` / `DELETE /api/manager/students/{id}/single-room`.

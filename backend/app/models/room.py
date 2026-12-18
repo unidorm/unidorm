@@ -1,7 +1,8 @@
 """Phase 4: dormitory rooms and the students placed in them.
 
 A Room is a physical room in a dormitory building. A RoomAssignment places one student in one room;
-it is only created when a housing manager approves a roommate group for that room. `user_id` is
+it is only created by a housing manager: when they approve a roommate group for that room, or when
+they give a single room to a student who asked for one (then there is no group). `user_id` is
 unique, so the database itself refuses to put a student in two rooms.
 """
 
@@ -48,10 +49,13 @@ class RoomAssignment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
-    group_id: Mapped[int] = mapped_column(ForeignKey("roommate_groups.id", ondelete="CASCADE"), index=True)
+    # None for a single room given directly to one student.
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("roommate_groups.id", ondelete="CASCADE"), index=True, nullable=True
+    )
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     assigned_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     room: Mapped[Room] = relationship(back_populates="assignments")
     user: Mapped["User"] = relationship(foreign_keys=[user_id])
-    group: Mapped["RoommateGroup"] = relationship()
+    group: Mapped["RoommateGroup | None"] = relationship()

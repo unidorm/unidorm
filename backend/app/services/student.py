@@ -4,10 +4,14 @@ UTC = timezone.utc
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.models.room import RoomAssignment
 from app.models.survey import ResponseStatus
 from app.models.user import Gender, RoomType, User
 from app.schemas.auth import UserOut
-from app.schemas.student import DashboardOut, GenderOut, MatchingSummary, RoomPreferenceOut, SurveySummary
+from app.schemas.student import AssignedRoomOut, DashboardOut, GenderOut, MatchingSummary, RoomPreferenceOut, SurveySummary
 from app.services import room_groups
 from app.services import survey as survey_service
 
@@ -70,7 +74,19 @@ def dashboard(db: Session, user: User) -> DashboardOut:
     else:
         state = "not_started"
     matching_state, approved_at = room_groups.matching_state(db, user)
+    assignment = db.scalar(
+        select(RoomAssignment).where(RoomAssignment.user_id == user.id).options(selectinload(RoomAssignment.room))
+    )
     return DashboardOut(
+        room=AssignedRoomOut(
+            id=assignment.room.id,
+            building=assignment.room.building,
+            number=assignment.room.number,
+            floor=assignment.room.floor,
+            assigned_at=assignment.assigned_at,
+        )
+        if assignment
+        else None,
         user=UserOut.model_validate(user),
         matching=MatchingSummary(state=matching_state, approved_at=approved_at),
         room_preference=room_preference_out(db, user),

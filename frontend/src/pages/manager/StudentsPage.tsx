@@ -4,11 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import { GROUP_STATUS, STUDENT_STATUS, roomName, roomPath } from "../../components/manager/labels";
 import { LEVEL_TONE } from "../../components/matching/levels";
-import { Card, ErrorState, Icon, Input, LoadingState, Pill, Select } from "../../components/ui";
+import { Button, Card, Dialog, ErrorState, FormMessage, Icon, Input, LoadingState, Pill, Select } from "../../components/ui";
 import { useApi } from "../../hooks/useApi";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { api } from "../../services/api";
-import type { ManagerStudent, RoomType, StudentStatus } from "../../types/api";
+import { errorMessage } from "../../services/apiClient";
+import type { ManagerStudent, RoomOption, RoomType, StudentStatus } from "../../types/api";
 import { GENDER_LABELS, ROOM_TYPE_LABELS } from "../../utils/studentProgress";
 import { groupPath } from "./RoomsPage";
 
@@ -31,6 +32,29 @@ export default function StudentsPage() {
   const [students, setStudents] = useState<ManagerStudent[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [version, setVersion] = useState(0);
+  const [placing, setPlacing] = useState<ManagerStudent | null>(null);
+  const [removing, setRemoving] = useState<ManagerStudent | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const changed = () => {
+    setVersion((value) => value + 1);
+    rooms.reload();
+  };
+
+  const confirmRemove = async () => {
+    if (!removing) return;
+    setRemoveBusy(true);
+    setRemoveError(null);
+    try {
+      await api.manager.removeSingleRoom(removing.id);
+      setRemoving(null);
+      changed();
+    } catch (reason) {
+      setRemoveError(errorMessage(reason));
+    } finally {
+      setRemoveBusy(false);
+    }
+  };
 
   // Wait until typing pauses before searching.
   useEffect(() => {
@@ -117,6 +141,9 @@ export default function StudentsPage() {
                   <th className="py-2 font-semibold">Group status</th>
                   <th className="py-2 font-semibold">Compatibility</th>
                   <th className="py-2 font-semibold">Room</th>
+                  <th className="py-2">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -167,6 +194,25 @@ export default function StudentsPage() {
                         <span className="text-muted">—</span>
                       )}
                     </td>
+                    <td className="py-2.5 text-right">
+                      {student.status === "single_room" && (
+                        <Button size="sm" onClick={() => setPlacing(student)}>
+                          Assign room
+                        </Button>
+                      )}
+                      {student.room && !student.group && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setRemoveError(null);
+                            setRemoving(student);
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -174,6 +220,113 @@ export default function StudentsPage() {
           </div>
         )}
       </Card>
+
+      {placing && (
+        <SingleRoomDialog
+          student={placing}
+          onClose={() => setPlacing(null)}
+          onDone={() => {
+            setPlacing(null);
+            changed();
+          }}
+        />
+      )}
+      <Dialog
+        open={removing !== null}
+        title="Take the single room away?"
+        confirmLabel="Remove from room"
+        danger
+        busy={removeBusy}
+        onConfirm={confirmRemove}
+        onClose={() => !removeBusy && setRemoving(null)}
+      >
+        {removing && (
+          <div className="grid gap-3">
+            <p>
+              {removing.full_name} will no longer live in room {removing.room?.number}. Their single-room request stays,
+              so you can give them another room.
+            </p>
+            {removeError && <FormMessage tone="danger">{removeError}</FormMessage>}
+          </div>
+        )}
+      </Dialog>
     </>
+  );
+}
+
+/** The manager's decision for a single-room request: choose a free single room. */
+function SingleRoomDialog({
+  student,
+  onClose,
+  onDone,
+}: {
+  student: ManagerStudent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [options, setOptions] = useState<RoomOption[] | null>(null);
+  const [roomId, setRoomId] = useState<number | "">("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.manager
+      .singleRoomOptions(student.id, controller.signal)
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+        setOptions(rows);
+        const first = rows.find((row) => row.fits);
+        if (first) setRoomId(first.id);
+      })
+      .catch((reason) => !controller.signal.aborted && setError(errorMessage(reason)));
+    return () => controller.abort();
+  }, [student.id]);
+
+  const free = (options ?? []).filter((option) => option.fits);
+
+  const confirm = async () => {
+    if (roomId === "") return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.manager.assignSingleRoom(student.id, roomId);
+      onDone();
+    } catch (reason) {
+      setError(errorMessage(reason));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      title={`Single room for ${student.full_name}`}
+      confirmLabel="Assign room"
+      busy={busy}
+      confirmDisabled={roomId === ""}
+      onConfirm={confirm}
+      onClose={() => !busy && onClose()}
+    >
+      <div className="grid gap-3">
+        <p>The student asked to live alone. Choose a free single room; the student sees it on their Home page.</p>
+        {options === null && !error ? (
+          <LoadingState label="Loading rooms…" />
+        ) : free.length === 0 ? (
+          <FormMessage tone="info">
+            There is no free single room. Add one on the Rooms page (capacity 1).
+          </FormMessage>
+        ) : (
+          <Select label="Room" value={roomId} onChange={(event) => setRoomId(Number(event.target.value))}>
+            {free.map((option) => (
+              <option key={option.id} value={option.id}>
+                {roomName(option)}
+              </option>
+            ))}
+          </Select>
+        )}
+        {error && <FormMessage tone="danger">{error}</FormMessage>}
+      </div>
+    </Dialog>
   );
 }

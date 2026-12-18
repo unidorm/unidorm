@@ -22,6 +22,7 @@ export const SURVEY_STATE: Record<SurveyState, { label: string; tone: Tone }> = 
  */
 export function currentStage(dashboard: Dashboard): number {
   if (!dashboard.room_preference.room_type) return 0;
+  if (dashboard.room) return 3;
   if (dashboard.matching.state === "matched") return 3;
   if (dashboard.survey.state === "not_needed" || dashboard.survey.state === "submitted") return 2;
   return 1;

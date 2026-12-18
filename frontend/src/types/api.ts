@@ -36,6 +36,8 @@ export interface Dashboard {
   room_preference: RoomPreference;
   /** Needed for matching; locked once the student is in a roommate group. */
   gender: { gender: Gender | null; can_change: boolean };
+  /** The room the Housing Office placed the student in (shared or single). */
+  room: (RoomRef & { assigned_at: string }) | null;
   /** Phase 3: whether an approved room exists yet. */
   matching: { state: MatchingState; approved_at: string | null };
   survey: { state: SurveyState; answered: number; total: number; submitted_at: string | null };
@@ -305,7 +307,8 @@ export interface ManagerGroupDetail extends ManagerGroup {
 }
 
 export interface RoomDetail extends Room {
-  occupants: { id: number; full_name: string; email: string; group_id: number; assigned_at: string }[];
+  /** group_id is null for a single room given directly to one student. */
+  occupants: { id: number; full_name: string; email: string; group_id: number | null; assigned_at: string }[];
   groups: ManagerGroup[];
   suggested_groups: ManagerGroup[];
 }

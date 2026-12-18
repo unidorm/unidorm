@@ -101,9 +101,13 @@ export default function RoomDetailPage() {
                   </span>
                   <span className="text-right text-xs text-muted">
                     since {formatDate(person.assigned_at)}
-                    <Link to={groupPath(person.group_id)} className="block font-semibold text-accent hover:underline">
-                      Group #{person.group_id}
-                    </Link>
+                    {person.group_id === null ? (
+                      <span className="block font-semibold">Single room</span>
+                    ) : (
+                      <Link to={groupPath(person.group_id)} className="block font-semibold text-accent hover:underline">
+                        Group #{person.group_id}
+                      </Link>
+                    )}
                   </span>
                 </li>
               ))}

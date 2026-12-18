@@ -37,6 +37,8 @@ _GROUP_COLUMNS = [
     "ALTER TABLE roommate_groups ADD COLUMN IF NOT EXISTS modified_at TIMESTAMP WITH TIME ZONE",
     "ALTER TABLE roommate_groups ADD COLUMN IF NOT EXISTS modified_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
     "CREATE INDEX IF NOT EXISTS ix_roommate_groups_room_id ON roommate_groups (room_id)",
+    # Single rooms are given to one student without a roommate group.
+    "ALTER TABLE room_assignments ALTER COLUMN group_id DROP NOT NULL",
 ]
 
 
