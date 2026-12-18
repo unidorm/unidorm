@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.matching import GroupStatus
-from app.models.user import RoomType
+from app.models.user import Gender, RoomType
 from app.schemas.matching import GroupOut, Level, PairOut, StudentRef
 
 RoomStatus = Literal["available", "partially_occupied", "full"]
@@ -155,6 +155,7 @@ class ManagerStudentOut(BaseModel):
     full_name: str
     email: str
     room_preference: RoomType | None
+    gender: Gender | None
     questionnaire: QuestionnaireState
     status: StudentStatus
     group: StudentGroupRef | None

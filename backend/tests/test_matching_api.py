@@ -57,13 +57,17 @@ def manager(client) -> dict:
     return auth(response.json()["token"])
 
 
-def student(client, name: str, room: str | None = "double", letters: str | None = None, submit: bool = True):
+def student(
+    client, name: str, room: str | None = "double", letters: str | None = None, submit: bool = True, gender: str | None = "female"
+):
     """Registers a student, picks a room type and answers Q1..Q15 with letters a-d ('-' skips one)."""
     email = name.lower().replace(" ", ".") + "@kbtu.kz"
     response = client.post("/api/auth/register", json={"full_name": name, "email": email, "password": PASSWORD})
     assert response.status_code == 201, response.text
     headers = auth(response.json()["token"])
     user_id = response.json()["user"]["id"]
+    if gender:
+        assert client.put("/api/student/gender", json={"gender": gender}, headers=headers).status_code == 200
     if room:
         assert client.put("/api/student/room-preference", json={"room_type": room}, headers=headers).status_code == 200
     if letters and room != "single":

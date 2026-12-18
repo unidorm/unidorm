@@ -9,7 +9,7 @@ import { useApi } from "../../hooks/useApi";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { api } from "../../services/api";
 import type { ManagerStudent, RoomType, StudentStatus } from "../../types/api";
-import { ROOM_TYPE_LABELS } from "../../utils/studentProgress";
+import { GENDER_LABELS, ROOM_TYPE_LABELS } from "../../utils/studentProgress";
 import { groupPath } from "./RoomsPage";
 
 const QUESTIONNAIRE: Record<ManagerStudent["questionnaire"], string> = {
@@ -110,6 +110,7 @@ export default function StudentsPage() {
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
                   <th className="py-2 font-semibold">Student</th>
+                  <th className="py-2 font-semibold">Gender</th>
                   <th className="py-2 font-semibold">Room type</th>
                   <th className="py-2 font-semibold">Questionnaire</th>
                   <th className="py-2 font-semibold">Group members</th>
@@ -125,6 +126,7 @@ export default function StudentsPage() {
                       <span className="font-semibold">{student.full_name}</span>
                       <span className="block text-xs text-muted">{student.email}</span>
                     </td>
+                    <td className="py-2.5">{student.gender ? GENDER_LABELS[student.gender] : "—"}</td>
                     <td className="py-2.5">{student.room_preference ? ROOM_TYPE_LABELS[student.room_preference] : "—"}</td>
                     <td className="py-2.5 text-muted">{QUESTIONNAIRE[student.questionnaire]}</td>
                     <td className="py-2.5">

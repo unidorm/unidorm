@@ -422,6 +422,7 @@ def list_students(
                 full_name=user.full_name,
                 email=user.email,
                 room_preference=user.room_preference,
+                gender=user.gender,
                 questionnaire=questionnaire,
                 status=state,
                 group=StudentGroupRef(
@@ -468,6 +469,12 @@ def _check_members(
     for user_id in user_ids:
         if user_id not in submitted:
             errors.append(f"{students[user_id].full_name} has not submitted the questionnaire.")
+    # Dormitory rule: a room is shared only by students of the same gender.
+    for user_id in user_ids:
+        if students[user_id].gender is None:
+            errors.append(f"{students[user_id].full_name} has not said their gender yet.")
+    if len({students[user_id].gender for user_id in user_ids if students[user_id].gender}) > 1:
+        errors.append("Female and male students cannot share a room.")
 
     room_type = group.room_type if group else None
     if room_type is not None and len(user_ids) > room_type.capacity:
@@ -565,6 +572,15 @@ def _place(db: Session, group: RoommateGroup, room_id: int, manager: User) -> No
         raise _conflict(
             f"Room {room.number} has {room.capacity - occupied} free of {room.capacity} places; the group has {len(member_ids)} students."
         )
+    # A partly occupied room keeps one gender: the new students must match the people already living there.
+    group_genders = set(db.scalars(select(User.gender).where(User.id.in_(member_ids))).all())
+    room_genders = set(
+        db.scalars(
+            select(User.gender).join(RoomAssignment, RoomAssignment.user_id == User.id).where(RoomAssignment.room_id == room.id)
+        ).all()
+    )
+    if None in group_genders or len(group_genders) > 1 or (room_genders and room_genders != group_genders):
+        raise _conflict(f"Room {room.number} would have female and male students, or a student has not said their gender.")
     placed = db.scalar(select(User.full_name).join(RoomAssignment, RoomAssignment.user_id == User.id).where(User.id.in_(member_ids)).limit(1))
     if placed:
         raise _conflict(f"{placed} already lives in a room.")

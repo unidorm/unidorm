@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.user import RoomType, UserRole
+from app.models.user import Gender, RoomType, UserRole
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -59,6 +59,7 @@ class UserOut(BaseModel):
     email: str
     role: UserRole
     room_preference: RoomType | None = None
+    gender: Gender | None = None
     created_at: datetime
 
 

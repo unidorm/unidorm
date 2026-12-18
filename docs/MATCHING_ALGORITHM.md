@@ -96,3 +96,11 @@ For each room type (2, 3, 4 people) separately, using only students who asked fo
 The result is only a **proposal**. A housing manager approves or rejects each group. Students see their
 roommates only after approval. A new run replaces open proposals, keeps approved rooms, and matches the
 students from rejected groups again.
+
+## Gender rule
+
+Dormitory rooms are single-gender. Students give their gender (female / male) on the Accommodation page; the
+matching runs separately for every room type and gender, so a proposed group never mixes genders. Students without
+a gender are not matched until they add it. The manager tools refuse mixed groups ("Female and male students cannot
+share a room.") and refuse placing a group in a room where students of the other gender already live. A student
+can change the answer until they are in a roommate group; then only the Housing Office can change it.

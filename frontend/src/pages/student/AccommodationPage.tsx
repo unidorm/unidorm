@@ -9,26 +9,45 @@ import { accommodationStages, dormRulesNote, roomTypeOptions } from "../../data/
 import { useApi } from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { errorMessage } from "../../services/apiClient";
-import type { RoomType } from "../../types/api";
+import type { Gender, RoomType } from "../../types/api";
 import { cx } from "../../utils/cx";
-import { ROOM_TYPE_LABELS, currentStage, formatDate } from "../../utils/studentProgress";
+import { GENDER_LABELS, ROOM_TYPE_LABELS, currentStage, formatDate } from "../../utils/studentProgress";
 
 export default function AccommodationPage() {
   const navigate = useNavigate();
-  const { data: dashboard, error, loading, reload } = useApi(api.student.dashboard);
+  const { data: dashboard, error, loading, reload, setData } = useApi(api.student.dashboard);
+  const [genderSaving, setGenderSaving] = useState(false);
+  const [genderError, setGenderError] = useState<string | null>(null);
   const [selected, setSelected] = useState<RoomType | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Start from the saved choice, so a refresh or a new sign-in shows it again.
+  // Only when the saved room type changes, so saving the gender does not clear an unsaved choice.
+  const savedRoomType = dashboard?.room_preference.room_type;
   useEffect(() => {
-    if (dashboard) setSelected(dashboard.room_preference.room_type);
-  }, [dashboard]);
+    if (savedRoomType !== undefined) setSelected(savedRoomType);
+  }, [savedRoomType]);
 
   if (loading && !dashboard) return <LoadingState label="Loading your application…" />;
   if (error || !dashboard) return <ErrorState error={error} onRetry={reload} title="Could not load your application" />;
 
   const saved = dashboard.room_preference;
+  const gender = dashboard.gender;
+
+  const onGender = async (value: Gender) => {
+    if (value === gender.gender) return;
+    setGenderError(null);
+    setGenderSaving(true);
+    try {
+      const updated = await api.student.setGender(value);
+      setData({ ...dashboard, gender: updated, user: { ...dashboard.user, gender: updated.gender } });
+    } catch (reason) {
+      setGenderError(errorMessage(reason));
+    } finally {
+      setGenderSaving(false);
+    }
+  };
   const locked = !saved.can_change;
   const stage = currentStage(dashboard);
 
@@ -58,6 +77,64 @@ export default function AccommodationPage() {
       />
 
       <Stepper steps={accommodationStages} currentIndex={stage} className="mb-8" />
+
+      <Card
+        className="mb-6"
+        title="Your gender"
+        description="Dormitory rooms are shared only by students of the same gender, so roommates are matched within the same group."
+      >
+        <fieldset disabled={!gender.can_change || genderSaving}>
+          <legend className="sr-only">Gender</legend>
+          <div className="flex flex-wrap gap-3">
+            {(["female", "male"] as Gender[]).map((value) => {
+              const checked = gender.gender === value;
+              return (
+                <label
+                  key={value}
+                  className={cx(
+                    "flex cursor-pointer items-center gap-3 rounded-card px-5 py-3 font-semibold transition-colors",
+                    "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                    checked ? "bg-highlight-soft ring-2 ring-highlight" : "bg-surface-sunken hover:bg-surface-raised",
+                    !gender.can_change && "cursor-not-allowed",
+                    !gender.can_change && !checked && "opacity-60",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="gender"
+                    value={value}
+                    checked={checked}
+                    onChange={() => onGender(value)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={cx(
+                      "grid size-6 place-items-center rounded-full",
+                      checked ? "bg-accent text-on-accent" : "bg-surface ring-1 ring-border-strong",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {checked && <Icon name="check" size={14} className="animate-pop" />}
+                  </span>
+                  {GENDER_LABELS[value]}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <p className="mt-3 text-sm text-muted">
+          {gender.gender === null
+            ? "Choose one: it is saved right away."
+            : gender.can_change
+              ? "Saved. You can still change it."
+              : "Saved. You are already in a roommate group: contact the Housing Office to change it."}
+        </p>
+        {genderError && (
+          <div className="mt-3">
+            <FormMessage tone="danger">{genderError}</FormMessage>
+          </div>
+        )}
+      </Card>
 
       <Card
         title="What kind of room do you want?"
@@ -135,12 +212,13 @@ export default function AccommodationPage() {
           {locked ? (
             <ButtonLink to={ROUTES.student.surveyReview}>See my answers</ButtonLink>
           ) : (
-            <Button onClick={onContinue} disabled={!selected} loading={saving}>
+            <Button onClick={onContinue} disabled={!selected || !gender.gender} loading={saving}>
               Continue
               <Icon name="arrowRight" size={18} />
             </Button>
           )}
-          {!selected && !locked && <p className="text-sm text-muted">Choose one option to continue.</p>}
+          {!gender.gender && !locked && <p className="text-sm text-muted">Choose your gender above to continue.</p>}
+          {gender.gender && !selected && !locked && <p className="text-sm text-muted">Choose one option to continue.</p>}
           {selected && !locked && (
             <p className="text-sm text-muted">
               {selected === "single" ? "Single rooms skip the questionnaire." : "Next: the habits questionnaire."}

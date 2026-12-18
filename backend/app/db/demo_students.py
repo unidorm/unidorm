@@ -48,6 +48,22 @@ DEMO: list[tuple[str, RoomType, str]] = [
 ]
 
 
+# Demo students of these names are female, the others male (rooms are single-gender).
+FEMALE = {
+    "Ainur Kassym",
+    "Aruzhan Tulegenova",
+    "Assel Mukhtar",
+    "Dana Serik",
+    "Gaukhar Ali",
+    "Kamila Saparova",
+    "Madina Ospan",
+    "Saule Akhmet",
+    "Togzhan Erik",
+    "Tomiris Bekova",
+    "Zhanel Nurgali",
+}
+
+
 def add_demo_students() -> int:
     with SessionLocal() as db:
         questions = sorted(db.scalars(select(SurveyQuestion)), key=lambda q: int(q.code[1:]))
@@ -64,6 +80,7 @@ def add_demo_students() -> int:
                 role=UserRole.STUDENT,
                 password_hash=hash_password(PASSWORD),
                 room_preference=room_type,
+                gender="female" if name in FEMALE else "male",
             )
             db.add(user)
             db.commit()

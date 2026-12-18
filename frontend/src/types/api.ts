@@ -2,6 +2,8 @@
 
 export type UserRole = "student" | "housing_manager";
 export type RoomType = "single" | "double" | "triple" | "quad";
+/** Rooms are shared only by students of the same gender. */
+export type Gender = "female" | "male";
 
 export interface User {
   id: number;
@@ -9,6 +11,7 @@ export interface User {
   email: string;
   role: UserRole;
   room_preference: RoomType | null;
+  gender: Gender | null;
   created_at: string;
 }
 
@@ -31,6 +34,8 @@ export type SurveyState = "not_needed" | "not_started" | "in_progress" | "submit
 export interface Dashboard {
   user: User;
   room_preference: RoomPreference;
+  /** Needed for matching; locked once the student is in a roommate group. */
+  gender: { gender: Gender | null; can_change: boolean };
   /** Phase 3: whether an approved room exists yet. */
   matching: { state: MatchingState; approved_at: string | null };
   survey: { state: SurveyState; answered: number; total: number; submitted_at: string | null };
@@ -170,6 +175,7 @@ export interface EligibleStudent {
   id: number;
   full_name: string;
   email: string;
+  gender: Gender;
   room_type: RoomType;
   submitted_at: string | null;
   match_status: "waiting" | "proposed" | "approved";
@@ -317,6 +323,7 @@ export interface ManagerStudent {
   id: number;
   full_name: string;
   email: string;
+  gender: Gender | null;
   room_preference: RoomType | null;
   questionnaire: "not_started" | "draft" | "submitted";
   status: StudentStatus;

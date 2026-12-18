@@ -19,6 +19,13 @@ class UserRole(str, enum.Enum):
     HOUSING_MANAGER = "housing_manager"
 
 
+class Gender(str, enum.Enum):
+    """Students share rooms only with students of the same gender (dormitory rule)."""
+
+    FEMALE = "female"
+    MALE = "male"
+
+
 class RoomType(str, enum.Enum):
     """Room types a student can ask for in Jastar City."""
 
@@ -55,6 +62,8 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     room_preference: Mapped[RoomType | None] = mapped_column(ROOM_TYPE_ENUM, nullable=True)
     room_preference_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Gender rule: nullable for accounts created before it; matching skips students without it.
+    gender: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     sessions: Mapped[list["AuthSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     survey_response: Mapped["SurveyResponse | None"] = relationship(

@@ -26,6 +26,8 @@ _USER_COLUMNS = [
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS room_preference room_type",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS room_preference_updated_at TIMESTAMP WITH TIME ZONE",
+    # Gender rule (students share rooms only with the same gender).
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS gender VARCHAR(10)",
 ]
 
 

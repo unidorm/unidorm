@@ -39,7 +39,7 @@ export const surveyDataUse: string[] = [
 
 export const dormRulesNote =
   "Shared rooms in Jastar City hold 2, 3 or 4 students. Students who ask to live alone skip the habits survey. " +
-  "Smoking, alcohol, pets and gender are covered by dorm rules, not by this survey.";
+  "Smoking, alcohol and pets are covered by dorm rules, not by this survey. Rooms are always shared by students of the same gender.";
 
 export const documents: DocumentItem[] = [
   {
@@ -86,6 +86,6 @@ export const helpTopics: HelpTopic[] = [
   {
     id: "rules",
     title: "Dormitory rules",
-    description: "Smoking, alcohol, pets and gender are covered by KBTU dormitory rules, not by the survey.",
+    description: "Smoking, alcohol and pets are covered by KBTU dormitory rules, not by the survey. Roommates are always of the same gender.",
   },
 ];

@@ -18,7 +18,7 @@ import { errorMessage } from "../../services/apiClient";
 import type { EligibleStudent, ManagerGroup, RoommateGroupSummary } from "../../types/api";
 import type { Tone } from "../../types/ui";
 import { cx } from "../../utils/cx";
-import { ROOM_TYPE_LABELS, formatDate } from "../../utils/studentProgress";
+import { ROOM_TYPE_LABELS, formatDate, GENDER_LABELS } from "../../utils/studentProgress";
 
 const STATUS: Record<EligibleStudent["match_status"], { label: string; tone: Tone }> = {
   waiting: { label: "No group yet", tone: "neutral" },
@@ -340,7 +340,10 @@ export default function RoomsPage() {
                         <span className="font-semibold">{student.full_name}</span>
                         <span className="block text-xs text-muted">{student.email}</span>
                       </td>
-                      <td className="py-2.5">{ROOM_TYPE_LABELS[student.room_type]}</td>
+                      <td className="py-2.5">
+                        {ROOM_TYPE_LABELS[student.room_type]}
+                        <span className="block text-xs text-muted">{GENDER_LABELS[student.gender]}</span>
+                      </td>
                       <td className="py-2.5 text-muted">{formatDate(student.submitted_at)}</td>
                       <td className="py-2.5">
                         {student.group_id ? (

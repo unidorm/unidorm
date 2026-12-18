@@ -43,3 +43,5 @@ export type DoodleCategory = (typeof DOODLES)[number];
 export function doodleFor(category: Pick<SurveyCategory, "id">): DoodleCategory | null {
   return (DOODLES as readonly string[]).includes(category.id) ? (category.id as DoodleCategory) : null;
 }
+
+export const GENDER_LABELS: Record<"female" | "male", string> = { female: "Female", male: "Male" };

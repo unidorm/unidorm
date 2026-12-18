@@ -32,6 +32,7 @@ import type {
   SurveyResponse,
   SurveyStructure,
   User,
+  Gender,
   FeedbackRatings,
   ManagerFeedbackRound,
   ManagerRelocation,
@@ -57,6 +58,11 @@ export const api = {
     roomPreference: (signal?: AbortSignal) => apiRequest<RoomPreference>("/api/student/room-preference", { signal }),
     setRoomPreference: (roomType: RoomType) =>
       apiRequest<RoomPreference>("/api/student/room-preference", { method: "PUT", body: { room_type: roomType } }),
+    setGender: (gender: Gender) =>
+      apiRequest<{ gender: Gender | null; can_change: boolean }>("/api/student/gender", {
+        method: "PUT",
+        body: { gender },
+      }),
     /** Phase 3: the student's approved room and compatibility with each roommate. */
     matching: (signal?: AbortSignal) => apiRequest<StudentMatching>("/api/student/matching", { signal }),
     /** Phase 5: the signed-in student's roommate agreement. The student is always the signed-in user. */

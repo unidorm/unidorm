@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.matching import GroupStatus
-from app.models.user import RoomType
+from app.models.user import Gender, RoomType
 
 Level = Literal["High", "Medium", "Low"]
 
@@ -113,6 +113,7 @@ class EligibleStudentOut(BaseModel):
     full_name: str
     email: str
     room_type: RoomType
+    gender: Gender
     submitted_at: datetime | None
     # "waiting" = not in a group yet (or the last proposal was rejected)
     match_status: Literal["waiting", "proposed", "approved"]

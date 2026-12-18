@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.matching import GroupStatus, MatchingRun, RoommateGroup, RoommateGroupMember
 from app.models.survey import ResponseStatus, SurveyCategory, SurveyResponse
-from app.models.user import RoomType, User, UserRole
+from app.models.room import RoomAssignment
+from app.models.user import Gender, RoomType, User, UserRole
 from app.schemas.matching import (
     AnswerRow,
     AssignedRoomOut,
@@ -128,6 +129,7 @@ def _eligible_students(db: Session) -> list[tuple[User, SurveyResponse]]:
         .where(
             User.role == UserRole.STUDENT,
             User.room_preference.in_(SHARED_ROOMS),
+            User.gender.is_not(None),  # needed to keep rooms single-gender
             SurveyResponse.status == ResponseStatus.SUBMITTED,
         )
         .order_by(User.full_name, User.id)
@@ -160,6 +162,7 @@ def overview(db: Session) -> MatchingOverviewOut:
             full_name=user.full_name,
             email=user.email,
             room_type=user.room_preference,
+            gender=user.gender,
             submitted_at=response.submitted_at,
             match_status=membership[user.id].status.value if user.id in membership else "waiting",
             group_id=membership[user.id].id if user.id in membership else None,
@@ -175,7 +178,9 @@ def overview(db: Session) -> MatchingOverviewOut:
         .where(
             User.role == UserRole.STUDENT,
             User.room_preference.in_(SHARED_ROOMS),
-            SurveyResponse.id.is_(None) | (SurveyResponse.status != ResponseStatus.SUBMITTED),
+            SurveyResponse.id.is_(None)
+            | (SurveyResponse.status != ResponseStatus.SUBMITTED)
+            | User.gender.is_(None),
         )
     )
     return MatchingOverviewOut(
@@ -201,7 +206,8 @@ def overview(db: Session) -> MatchingOverviewOut:
 def run_matching(db: Session, manager: User) -> MatchingOverviewOut:
     """Replaces the open proposals with new ones for every student who is not in an approved room.
 
-    Students are grouped by the room type they asked for (2, 3 or 4 people). Approved rooms are never
+    Students are grouped by the room type they asked for (2, 3 or 4 people) and by gender: a group never
+    mixes female and male students. Approved rooms are never
     touched; rejected groups stay in the history and their students are matched again.
     """
     for group in db.scalars(select(RoommateGroup).where(RoommateGroup.status == GroupStatus.PROPOSED)):
@@ -221,8 +227,12 @@ def run_matching(db: Session, manager: User) -> MatchingOverviewOut:
     run = MatchingRun(started_by_id=manager.id, eligible_count=len(candidates))
     db.add(run)
     db.flush()
-    for room_type in SHARED_ROOMS:
-        same_type = {user.id: profiles[user.id] for user, _ in candidates if user.room_preference == room_type}
+    for room_type, gender in [(r, g) for r in SHARED_ROOMS for g in Gender]:
+        same_type = {
+            user.id: profiles[user.id]
+            for user, _ in candidates
+            if user.room_preference == room_type and user.gender == gender.value
+        }
         if len(same_type) < room_type.capacity:
             continue
         for result in ms.build_groups(same_type, room_type.capacity).groups:
@@ -325,6 +335,22 @@ def compare(db: Session, user_ids: list[int]) -> GroupDetailOut:
             detail=f"{not_started[0]} has not started the questionnaire yet, so there is nothing to compare.",
         )
     return _detail(db, user_ids)
+
+
+def in_active_group_or_room(db: Session, user_id: int) -> bool:
+    """True if the student is in a proposed or approved group, or lives in a room."""
+    in_group = db.scalar(
+        select(RoommateGroupMember.user_id)
+        .join(RoommateGroup)
+        .where(
+            RoommateGroupMember.user_id == user_id,
+            RoommateGroup.status.in_([GroupStatus.PROPOSED, GroupStatus.APPROVED]),
+        )
+        .limit(1)
+    )
+    return in_group is not None or db.scalar(
+        select(RoomAssignment.id).where(RoomAssignment.user_id == user_id)
+    ) is not None
 
 
 # --- What a student sees -----------------------------------------------------------------------

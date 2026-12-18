@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_student
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.student import DashboardOut, RoomPreferenceIn, RoomPreferenceOut
+from app.schemas.student import DashboardOut, GenderIn, GenderOut, RoomPreferenceIn, RoomPreferenceOut
 from app.services import student as student_service
 
 # Every endpoint works on the signed-in student only: there is no user id in any path.
@@ -26,3 +26,9 @@ def put_room_preference(
     data: RoomPreferenceIn, user: User = Depends(require_student), db: Session = Depends(get_db)
 ) -> RoomPreferenceOut:
     return student_service.set_room_preference(db, user, data.room_type)
+
+
+@router.put("/gender", response_model=GenderOut)
+def put_gender(data: GenderIn, user: User = Depends(require_student), db: Session = Depends(get_db)) -> GenderOut:
+    """Students share rooms only with students of the same gender; matching needs this answer."""
+    return student_service.set_gender(db, user, data.gender)

@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { CampusScene, StepArt } from "../../components/illustrations/Illustrations";
 import { Confetti, Doodles, Mascot, MascotTip, Squiggle } from "../../components/illustrations/Mascot";
@@ -144,6 +144,18 @@ export default function StudentHomePage() {
       {flash?.welcome && (
         <div className="mb-6">
           <FormMessage tone="success">Your account is ready. Start by choosing a room type.</FormMessage>
+        </div>
+      )}
+
+      {dashboard.gender.gender === null && (
+        <div className="mb-6">
+          <FormMessage tone="info">
+            Please tell us your gender on the{" "}
+            <Link to={ROUTES.student.accommodation} className="font-semibold underline">
+              Accommodation
+            </Link>{" "}
+            page: rooms are shared only by students of the same gender, so we cannot match you without it.
+          </FormMessage>
         </div>
       )}
 
