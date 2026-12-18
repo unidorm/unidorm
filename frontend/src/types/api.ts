@@ -194,7 +194,156 @@ export interface StudentMatching {
   state: MatchingState;
   room_type: RoomType | null;
   approved_at: string | null;
+  /** Phase 4: the room the Housing Office placed the group in. */
+  room: { building: string; number: string; floor: number | null } | null;
   group: GroupResult | null;
   /** The student compared with each roommate; the student is always student_1. */
   pairs: PairResult[];
+}
+
+// --- Phase 4: Housing Manager Portal -----------------------------------------------------------
+
+export interface ManagerDashboardStats {
+  total_rooms: number;
+  total_capacity: number;
+  occupied_rooms: number;
+  full_rooms: number;
+  available_places: number;
+  total_students: number;
+  questionnaires_submitted: number;
+  assigned_students: number;
+  students_without_group: number;
+  pending_groups: number;
+  approved_groups: number;
+  approved_without_room: number;
+  pending_groups_with_high_flags: number;
+}
+
+export type RoomStatus = "available" | "partially_occupied" | "full";
+
+export interface RoomRef {
+  id: number;
+  building: string;
+  number: string;
+  floor: number | null;
+}
+
+export interface Room extends RoomRef {
+  capacity: number;
+  room_type: RoomType;
+  occupants_count: number;
+  available_places: number;
+  status: RoomStatus;
+  /** Proposed groups of this room type that would fit into the free places. */
+  fitting_groups: number;
+}
+
+export interface RoomOption extends Room {
+  fits: boolean;
+  reason: string | null;
+}
+
+export interface RoomInput {
+  building: string;
+  number: string;
+  floor: number | null;
+  capacity: number;
+}
+
+export interface GroupCategory {
+  category: string;
+  title: string;
+  weight: number;
+  score: number;
+  level: CompatibilityLevel;
+  weakest_pair: number;
+}
+
+export type Severity = "high" | "medium";
+
+export interface RedFlag {
+  student_1: StudentRef;
+  student_2: StudentRef;
+  category: string;
+  category_title: string;
+  rule: string;
+  title: string;
+  explanation: string;
+  severity: Severity;
+  rule_score: number;
+  evidence: { code: string; question: string; answer_1: string | null; answer_2: string | null }[];
+}
+
+export interface GroupRedFlag extends RedFlag {
+  group_id: number;
+  group_status: GroupStatus;
+}
+
+export interface RedFlagCounts {
+  high: number;
+  medium: number;
+}
+
+export interface ManagerGroup extends RoommateGroup {
+  modified_at: string | null;
+  modified_by: string | null;
+  room: RoomRef | null;
+  result: GroupResult;
+  categories: GroupCategory[];
+  red_flag_counts: RedFlagCounts;
+}
+
+export interface ManagerGroupDetail extends ManagerGroup {
+  pairs: PairResult[];
+  red_flags: RedFlag[];
+}
+
+export interface RoomDetail extends Room {
+  occupants: { id: number; full_name: string; email: string; group_id: number; assigned_at: string }[];
+  groups: ManagerGroup[];
+  suggested_groups: ManagerGroup[];
+}
+
+export type StudentStatus =
+  | "single_room"
+  | "no_room_type"
+  | "no_questionnaire"
+  | "waiting"
+  | "proposed"
+  | "approved"
+  | "assigned";
+
+export interface ManagerStudent {
+  id: number;
+  full_name: string;
+  email: string;
+  room_preference: RoomType | null;
+  questionnaire: "not_started" | "draft" | "submitted";
+  status: StudentStatus;
+  group: {
+    id: number;
+    status: GroupStatus;
+    room_type: RoomType;
+    members: StudentRef[];
+    room_score: number;
+    compatibility_level: CompatibilityLevel;
+  } | null;
+  room: RoomRef | null;
+}
+
+export interface StudentFilters {
+  q?: string;
+  status?: StudentStatus | "";
+  room_id?: number | "";
+  room_type?: RoomType | "";
+}
+
+export interface GroupPreview {
+  result: GroupResult;
+  categories: GroupCategory[];
+  pairs: PairResult[];
+  red_flags: RedFlag[];
+  red_flag_counts: RedFlagCounts;
+  errors: string[];
+  warnings: string[];
 }

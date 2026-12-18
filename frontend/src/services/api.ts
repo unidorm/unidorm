@@ -1,5 +1,18 @@
 import type {
   AnswerMap,
+  GroupPreview,
+  GroupRedFlag,
+  Severity,
+  GroupStatus,
+  ManagerDashboardStats,
+  ManagerGroup,
+  ManagerGroupDetail,
+  ManagerStudent,
+  Room,
+  RoomDetail,
+  RoomInput,
+  RoomOption,
+  StudentFilters,
   AuthResponse,
   Dashboard,
   GroupDetail,
@@ -45,6 +58,50 @@ export const api = {
       apiRequest<RoommateGroupSummary>(`/api/matching/groups/${groupId}/approve`, { method: "POST" }),
     reject: (groupId: number) =>
       apiRequest<RoommateGroupSummary>(`/api/matching/groups/${groupId}/reject`, { method: "POST" }),
+  },
+  /** Phase 4, Housing Office only. Nothing is approved without an explicit approve call. */
+  manager: {
+    dashboard: (signal?: AbortSignal) => apiRequest<ManagerDashboardStats>("/api/manager/dashboard", { signal }),
+    rooms: (signal?: AbortSignal) => apiRequest<Room[]>("/api/manager/rooms", { signal }),
+    room: (roomId: number, signal?: AbortSignal) => apiRequest<RoomDetail>(`/api/manager/rooms/${roomId}`, { signal }),
+    createRoom: (data: RoomInput) => apiRequest<Room>("/api/manager/rooms", { method: "POST", body: data }),
+    students: (filters: StudentFilters = {}, signal?: AbortSignal) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined && value !== "" && value !== null) params.set(key, String(value));
+      }
+      const query = params.toString();
+      return apiRequest<ManagerStudent[]>(`/api/manager/students${query ? `?${query}` : ""}`, { signal });
+    },
+    groups: (status?: GroupStatus, signal?: AbortSignal) =>
+      apiRequest<ManagerGroup[]>(`/api/manager/groups${status ? `?status=${status}` : ""}`, { signal }),
+    redFlags: (filters: { status?: GroupStatus; severity?: Severity } = {}, signal?: AbortSignal) => {
+      const params = new URLSearchParams(
+        Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
+      ).toString();
+      return apiRequest<GroupRedFlag[]>(`/api/manager/red-flags${params ? `?${params}` : ""}`, { signal });
+    },
+    group: (groupId: number, signal?: AbortSignal) =>
+      apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}`, { signal }),
+    roomOptions: (groupId: number, signal?: AbortSignal) =>
+      apiRequest<RoomOption[]>(`/api/manager/groups/${groupId}/room-options`, { signal }),
+    preview: (userIds: number[], groupId?: number) =>
+      apiRequest<GroupPreview>("/api/manager/groups/preview", {
+        method: "POST",
+        body: { user_ids: userIds, group_id: groupId ?? null },
+      }),
+    updateMembers: (groupId: number, userIds: number[]) =>
+      apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}/members`, {
+        method: "PUT",
+        body: { user_ids: userIds },
+      }),
+    approve: (groupId: number, roomId: number) =>
+      apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}/approve`, { method: "POST", body: { room_id: roomId } }),
+    assignRoom: (groupId: number, roomId: number) =>
+      apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}/assign-room`, {
+        method: "POST",
+        body: { room_id: roomId },
+      }),
   },
   survey: {
     structure: (signal?: AbortSignal) => apiRequest<SurveyStructure>("/api/survey", { signal }),

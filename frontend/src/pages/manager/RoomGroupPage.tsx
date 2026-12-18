@@ -1,51 +1,49 @@
 import { useCallback, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "../../components/layout/PageHeader";
+import ApproveDialog from "../../components/manager/ApproveDialog";
+import GroupCategories from "../../components/manager/GroupCategories";
+import { GROUP_STATUS, groupEditPath, roomName, roomPath } from "../../components/manager/labels";
+import RedFlagList, { RedFlagBadges } from "../../components/manager/RedFlagList";
 import GroupDetailView from "../../components/matching/GroupDetailView";
-import { Button, ButtonLink, ErrorState, FormMessage, Icon, LoadingState, Pill } from "../../components/ui";
+import { Button, ButtonLink, Card, Dialog, ErrorState, FormMessage, Icon, LoadingState, Pill } from "../../components/ui";
 import { ROUTES } from "../../config/routes";
 import { useApi } from "../../hooks/useApi";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { api } from "../../services/api";
 import { errorMessage } from "../../services/apiClient";
-import type { GroupStatus } from "../../types/api";
-import type { Tone } from "../../types/ui";
 import { ROOM_TYPE_LABELS, formatDate } from "../../utils/studentProgress";
-
-const STATUS: Record<GroupStatus, { label: string; tone: Tone }> = {
-  proposed: { label: "Waiting for review", tone: "warning" },
-  approved: { label: "Approved", tone: "success" },
-  rejected: { label: "Rejected", tone: "danger" },
-};
 
 export default function RoomGroupPage() {
   usePageTitle("Room group");
   const groupId = Number(useParams().groupId);
-  const load = useCallback((signal: AbortSignal) => api.matching.group(groupId, signal), [groupId]);
-  const { data, error, loading, reload } = useApi(load);
+  const load = useCallback((signal: AbortSignal) => api.manager.group(groupId, signal), [groupId]);
+  const { data, error, loading, reload, setData } = useApi(load);
+  const [dialog, setDialog] = useState<"approve" | "assign" | "reject" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
   if (loading && !data) return <LoadingState label="Loading the room group…" />;
   if (error || !data) return <ErrorState error={error} onRetry={reload} title="Could not load this room group" />;
 
-  const decide = async (approve: boolean) => {
+  const reject = async () => {
     setBusy(true);
     setMessage(null);
     try {
-      await (approve ? api.matching.approve(data.id) : api.matching.reject(data.id));
-      setMessage({
-        tone: "success",
-        text: approve ? "Approved. The students can now see their room and roommates." : "Rejected. These students will be matched again in the next run.",
-      });
+      await api.matching.reject(data.id);
+      setMessage({ tone: "success", text: "Rejected. These students will be matched again in the next run." });
+      setDialog(null);
       reload();
     } catch (reason) {
       setMessage({ tone: "danger", text: errorMessage(reason) });
+      setDialog(null);
     } finally {
       setBusy(false);
     }
   };
+
+  const names = data.result.members.map((member) => member.full_name).join(", ");
 
   return (
     <>
@@ -54,37 +52,107 @@ export default function RoomGroupPage() {
         All room groups
       </ButtonLink>
       <PageHeader
-        eyebrow={`${ROOM_TYPE_LABELS[data.room_type]} · proposed ${formatDate(data.created_at)}`}
-        title={data.members.map((member) => member.full_name).join(", ")}
-        actions={<Pill tone={STATUS[data.status].tone}>{STATUS[data.status].label}</Pill>}
+        eyebrow={`${ROOM_TYPE_LABELS[data.room_type]} · group #${data.id} · proposed ${formatDate(data.created_at)}`}
+        title={names}
+        actions={<Pill tone={GROUP_STATUS[data.status].tone}>{GROUP_STATUS[data.status].label}</Pill>}
       />
       {message && (
         <div className="mb-6">
           <FormMessage tone={message.tone}>{message.text}</FormMessage>
         </div>
       )}
-      {data.status === "proposed" ? (
+
+      {data.status === "proposed" && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-card bg-surface p-4">
           <p className="min-w-0 flex-1 basis-64 text-sm text-muted">
-            Check the scores and the answers below. Approve to confirm this room, or reject to match these students again.
+            This is a recommendation. Check the scores and red flags, change the members if needed, then approve to place
+            the students in a room.
+            {data.modified_at && (
+              <>
+                {" "}
+                Changed by {data.modified_by ?? "a manager"} on {formatDate(data.modified_at)}.
+              </>
+            )}
           </p>
-          <Button onClick={() => decide(true)} loading={busy}>
+          <ButtonLink to={groupEditPath(data.id)} variant="secondary">
+            <Icon name="edit" size={18} />
+            Change group
+          </ButtonLink>
+          <Button onClick={() => setDialog("approve")}>
             <Icon name="check" size={18} />
-            Approve group
+            Approve and assign room
           </Button>
-          <Button variant="secondary" onClick={() => decide(false)} disabled={busy}>
+          <Button variant="outline" onClick={() => setDialog("reject")}>
             Reject
           </Button>
         </div>
-      ) : (
-        data.decided_at && (
-          <p className="mb-6 text-sm text-muted">
-            {STATUS[data.status].label} on {formatDate(data.decided_at)}
-            {data.decided_by ? ` by ${data.decided_by}` : ""}.
-          </p>
-        )
       )}
-      <GroupDetailView detail={data} />
+      {data.status !== "proposed" && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-card bg-surface p-4 text-sm">
+          <p className="min-w-0 flex-1 basis-64 text-muted">
+            {GROUP_STATUS[data.status].label}
+            {data.decided_at ? ` on ${formatDate(data.decided_at)}` : ""}
+            {data.decided_by ? ` by ${data.decided_by}` : ""}.
+            {data.status === "approved" &&
+              (data.room ? (
+                <>
+                  {" "}
+                  Room:{" "}
+                  <Link to={roomPath(data.room.id)} className="font-semibold text-accent hover:underline">
+                    {roomName(data.room)}
+                  </Link>
+                  .
+                </>
+              ) : (
+                " No room has been assigned yet."
+              ))}
+          </p>
+          {data.status === "approved" && !data.room && (
+            <Button onClick={() => setDialog("assign")}>
+              <Icon name="door" size={18} />
+              Assign room
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <Card title="Compatibility by category">
+          <GroupCategories overall={data.result.room_score} level={data.result.compatibility_level} categories={data.categories} />
+        </Card>
+        <Card title="Red flags" actions={<RedFlagBadges counts={data.red_flag_counts} />}>
+          <RedFlagList flags={data.red_flags} showPair={data.result.members.length > 2} />
+        </Card>
+      </div>
+
+      <GroupDetailView detail={{ ...data.result, pairs: data.pairs }} />
+
+      <ApproveDialog
+        group={dialog === "approve" || dialog === "assign" ? data : null}
+        mode={dialog === "assign" ? "assign" : "approve"}
+        onClose={() => setDialog(null)}
+        onDone={(result) => {
+          setDialog(null);
+          setData(result);
+          setMessage({
+            tone: "success",
+            text: `Approved and placed in ${result.room ? roomName(result.room) : "the room"}. The students can now see their room and roommates.`,
+          });
+        }}
+      />
+      <Dialog
+        open={dialog === "reject"}
+        title="Reject this group?"
+        confirmLabel="Reject group"
+        danger
+        busy={busy}
+        onConfirm={reject}
+        onClose={() => setDialog(null)}
+      >
+        <p>
+          {names} will not be placed together. They go back to the pool and are matched again in the next run.
+        </p>
+      </Dialog>
     </>
   );
 }

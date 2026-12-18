@@ -16,6 +16,7 @@ from app.models.survey import ResponseStatus, SurveyCategory, SurveyResponse
 from app.models.user import RoomType, User, UserRole
 from app.schemas.matching import (
     AnswerRow,
+    AssignedRoomOut,
     CategoryScoreOut,
     EligibleStudentOut,
     GroupDetailOut,
@@ -329,7 +330,7 @@ def _approved_group(db: Session, user: User) -> RoommateGroup | None:
         select(RoommateGroup)
         .join(RoommateGroupMember)
         .where(RoommateGroupMember.user_id == user.id, RoommateGroup.status == GroupStatus.APPROVED)
-        .options(selectinload(RoommateGroup.members))
+        .options(selectinload(RoommateGroup.members), selectinload(RoommateGroup.room))
     )
 
 
@@ -358,6 +359,9 @@ def for_student(db: Session, user: User) -> StudentMatchingOut:
         state="matched",
         room_type=group.room_type,
         approved_at=group.decided_at,
+        room=AssignedRoomOut(building=group.room.building, number=group.room.number, floor=group.room.floor)
+        if group.room
+        else None,
         group=GroupOut(**detail.model_dump(exclude={"pairs"})),
         pairs=sorted(own_pairs, key=lambda pair: (-pair.overall_score, pair.student_2.full_name)),
     )

@@ -17,6 +17,7 @@ from app.db.base import Base
 from app.models.user import ROOM_TYPE_ENUM, RoomType
 
 if TYPE_CHECKING:
+    from app.models.room import Room
     from app.models.user import User
 
 
@@ -56,12 +57,18 @@ class RoommateGroup(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    # Phase 4: the room an approved group lives in, and manual changes to the proposed members.
+    room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id", ondelete="SET NULL"), nullable=True, index=True)
+    modified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    modified_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     run: Mapped[MatchingRun] = relationship(back_populates="groups")
     members: Mapped[list["RoommateGroupMember"]] = relationship(
         back_populates="group", cascade="all, delete-orphan", order_by="RoommateGroupMember.user_id"
     )
     decided_by: Mapped["User | None"] = relationship(foreign_keys=[decided_by_id])
+    modified_by: Mapped["User | None"] = relationship(foreign_keys=[modified_by_id])
+    room: Mapped["Room | None"] = relationship()
 
 
 class RoommateGroupMember(Base):

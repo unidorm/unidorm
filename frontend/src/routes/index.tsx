@@ -6,6 +6,11 @@ import DashboardPage from "../pages/manager/DashboardPage";
 import FeedbackPage from "../pages/manager/FeedbackPage";
 import RelocationsPage from "../pages/manager/RelocationsPage";
 import ComparePage from "../pages/manager/ComparePage";
+import CompatibilityPage from "../pages/manager/CompatibilityPage";
+import GroupEditPage from "../pages/manager/GroupEditPage";
+import RoomDetailPage from "../pages/manager/RoomDetailPage";
+import RoomListPage from "../pages/manager/RoomListPage";
+import StudentsPage from "../pages/manager/StudentsPage";
 import RoomGroupPage from "../pages/manager/RoomGroupPage";
 import RoomsPage from "../pages/manager/RoomsPage";
 import LoginPage from "../pages/auth/LoginPage";
@@ -47,11 +52,16 @@ export default function AppRoutes() {
         </Route>
       </Route>
 
-      <Route path={ROUTES.manager.root} element={<Navigate to={ROUTES.manager.rooms} replace />} />
+      <Route path={ROUTES.manager.root} element={<Navigate to={ROUTES.manager.dashboard} replace />} />
       <Route element={<RequireRole role="housing_manager" />}>
         <Route element={<PortalLayout portal="manager" />}>
           <Route path={ROUTES.manager.rooms} element={<RoomsPage />} />
           <Route path={ROUTES.manager.roomGroup} element={<RoomGroupPage />} />
+          <Route path={ROUTES.manager.groupEdit} element={<GroupEditPage />} />
+          <Route path={ROUTES.manager.roomList} element={<RoomListPage />} />
+          <Route path={ROUTES.manager.roomDetail} element={<RoomDetailPage />} />
+          <Route path={ROUTES.manager.students} element={<StudentsPage />} />
+          <Route path={ROUTES.manager.compatibility} element={<CompatibilityPage />} />
           <Route path={ROUTES.manager.compare} element={<ComparePage />} />
           <Route path={ROUTES.manager.dashboard} element={<DashboardPage />} />
           <Route path={ROUTES.manager.feedback} element={<FeedbackPage />} />

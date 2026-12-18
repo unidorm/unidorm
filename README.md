@@ -4,7 +4,13 @@ University dormitory roommate matching web application (KBTU, Jastar City), base
 
 Students answer a 15-question habits survey. A rule-based score compares them with possible roommates in five areas (Sleep 25%, Noise 20%, Cleanliness 20%, Visitors 20%, Study 15%). The housing manager reviews the results and makes the final decision. The system only recommends.
 
-> **Status: Phase 3 – Matching System.** Students register, choose a room type and submit the 15-question habits questionnaire (Phase 2). A housing manager runs the matching: the backend scores every pair across five categories, builds rooms of 2–4 students with RoomScore = 0.6 × average pair + 0.4 × weakest pair, and the manager approves or rejects each proposed group. Students then see their roommates, the scores and both questionnaires side by side. Giving approved groups a room number is the next stage. How the scoring works: [docs/MATCHING_ALGORITHM.md](docs/MATCHING_ALGORITHM.md).
+> **Status: Phase 4 – Housing Manager Portal.** The housing manager has a dashboard with live statistics, a rooms
+> list and room details, a students list with search and filters, the compatibility results of every recommended
+> group by category, red flags built from the students' real answers, and can change a proposed group (scores are
+> recalculated by the Phase 3 algorithm before saving) and approve it into a room. The algorithm recommends; only
+> an explicit approval by a housing manager places students in a room.
+>
+> **Phase 3 – Matching System.** Students register, choose a room type and submit the 15-question habits questionnaire (Phase 2). A housing manager runs the matching: the backend scores every pair across five categories, builds rooms of 2–4 students with RoomScore = 0.6 × average pair + 0.4 × weakest pair, and the manager approves or rejects each proposed group. Students then see their roommates, the scores and both questionnaires side by side. Giving approved groups a room number is the next stage. How the scoring works: [docs/MATCHING_ALGORITHM.md](docs/MATCHING_ALGORITHM.md).
 
 ## Technology stack
 
@@ -48,8 +54,8 @@ Create or update the tables and load the questionnaire (safe to run again; it al
 
 ```bash
 python -m app.db.init_db
-# prints: Tables in the database: auth_sessions, matching_runs, roommate_group_members, roommate_groups,
-#         survey_answer_options, survey_answers, survey_categories, survey_options, survey_questions,
+# prints: Tables in the database: auth_sessions, matching_runs, room_assignments, roommate_group_members,
+#         roommate_groups, rooms, survey_answer_options, survey_answers, survey_categories, survey_options, survey_questions,
 #         survey_responses, users
 ```
 
@@ -57,6 +63,14 @@ Housing managers cannot register on the website. Create one in the terminal (you
 
 ```bash
 python -m app.db.create_manager --email manager@kbtu.kz --name "Aigerim Nurlanova"
+```
+
+Add dormitory rooms (Phase 4). Either on the **Rooms** page of the manager portal (**Add room**), or load a
+layout in the terminal (safe to run again; existing rooms are skipped):
+
+```bash
+python -m app.db.rooms_seed                                   # sample Jastar City layout, 16 rooms
+python -m app.db.rooms_seed --building "Block C" --floor 3 --numbers 301-310 --capacity 2
 ```
 
 Optional, for local testing and the defence only: 16 demo students with submitted questionnaires
@@ -108,13 +122,19 @@ Matching flow (Phase 3): sign in as the manager → **Room groups** → **Run ma
 scores any 2–4 students. After approval the student sees **Meet my roommates** on the dashboard
 (`/student/roommate-matching/results`). Each role only gets its own portal.
 
+Housing Manager flow (Phase 4): **Dashboard** → **Room groups** (run matching, review proposals) → open a group
+(compatibility by category, red flags, every pair) → **Change group** (add / remove students, the new scores and
+red flags are shown before saving; the group stays proposed) → **Approve and assign room** (choose a room of the
+same type with enough free places, confirm). **Rooms** shows occupancy and, per room, the proposed groups that fit.
+**Students** lists everyone with their group and room. **Compatibility** shows all groups and red flags.
+
 | Student portal | Housing manager portal |
 |---|---|
-| `/student/home` | `/manager/rooms` (+ `/groups/:id`, `/compare`) |
-| `/student/accommodation` | `/manager/dashboard` |
-| `/student/roommate-matching` (+ `/survey`, `/review`, `/results`) | `/manager/feedback` (LATER) |
-| `/student/documents` | `/manager/relocations` (LATER) |
-| `/student/payments` (LATER) | |
+| `/student/home` | `/manager/dashboard` |
+| `/student/accommodation` | `/manager/rooms` (room groups; + `/groups/:id`, `/groups/:id/edit`, `/compare`) |
+| `/student/roommate-matching` (+ `/survey`, `/review`, `/results`) | `/manager/dorm-rooms` (+ `/:roomId`) |
+| `/student/documents` | `/manager/students`, `/manager/compatibility` |
+| `/student/payments` (LATER) | `/manager/feedback`, `/manager/relocations` (LATER) |
 | `/student/help` | |
 
 Each portal needs a signed-in user with that role and loads its data from the API. Only the pages marked LATER (feedback surveys, relocations) and Documents still show sample text from `frontend/src/data/`.
@@ -140,6 +160,27 @@ Each portal needs a signed-in user with that role and loads its data from the AP
 | GET | `/api/matching/groups/{id}` | Manager: one group with every pair and both students' answers |
 | POST | `/api/matching/groups/{id}/approve` | Manager: confirm a proposed group |
 | POST | `/api/matching/groups/{id}/reject` | Manager: turn a group down; its students are matched again next run |
+
+Phase 4 (housing manager only, 403 for students):
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/manager/dashboard` | Rooms, students, occupied rooms, free places, pending / approved groups |
+| GET / POST | `/api/manager/rooms` | All rooms with occupancy and status / add a room (409 if the number exists in that building) |
+| GET | `/api/manager/rooms/{id}` | Room, occupants, the approved group in it, proposed groups that fit |
+| GET | `/api/manager/students?q=&status=&room_id=&room_type=` | Students with room type, questionnaire, group and room |
+| GET | `/api/manager/groups?status=` | Proposed and approved groups with category scores and red flag counts |
+| GET | `/api/manager/groups/{id}` | One group: categories, every pair, red flags |
+| GET | `/api/manager/groups/{id}/room-options` | Every room, and whether this group fits into it |
+| GET | `/api/manager/red-flags?status=&severity=` | Red flags of all active groups |
+| POST | `/api/manager/groups/preview` | Scores a possible composition `{"user_ids": [..], "group_id": n}`; saves nothing |
+| PUT | `/api/manager/groups/{id}/members` | Changes a proposed group's members; it stays proposed |
+| POST | `/api/manager/groups/{id}/approve` | `{"room_id": n}`: approves and places the students in the room (one transaction) |
+| POST | `/api/manager/groups/{id}/assign-room` | `{"room_id": n}`: gives a room to a group approved without one |
+
+Red flags are the Phase 3 scoring rules that score below 60% for a pair (high severity below 30%), shown with both
+students' answers to the questions of that rule (`backend/app/services/red_flags.py`). A student can only have one
+room: `room_assignments.user_id` is unique, and approval locks the group, the room and the students.
 
 All but register and login need `Authorization: Bearer <token>`. `/api/matching/*` needs a housing manager (403 for students), and student endpoints never take another student's id. Passwords are hashed with scrypt; only a SHA-256 of each session token is stored, and sessions expire after `SESSION_DAYS` (default 7).
 

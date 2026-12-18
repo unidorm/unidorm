@@ -69,7 +69,11 @@ export default function MatchingResultsPage() {
       <PageHeader
         eyebrow="Roommate matching · Results"
         title="Your room is ready"
-        description={`${data.room_type ? ROOM_TYPE_LABELS[data.room_type] : "Shared room"} · approved by the Housing Office on ${formatDate(data.approved_at)}. Your room number comes with the agreement.`}
+        description={`${data.room_type ? ROOM_TYPE_LABELS[data.room_type] : "Shared room"} · approved by the Housing Office on ${formatDate(data.approved_at)}. ${
+          data.room
+            ? `Your room: ${data.room.number}, ${data.room.building}${data.room.floor !== null ? `, floor ${data.room.floor}` : ""}.`
+            : "The Housing Office will assign your room number soon."
+        }`}
       />
 
       <Card className="mb-6" title="Your roommates">

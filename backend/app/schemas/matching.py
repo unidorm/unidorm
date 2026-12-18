@@ -136,11 +136,19 @@ class MatchingOverviewOut(BaseModel):
     waiting_for_questionnaire: int
 
 
+class AssignedRoomOut(BaseModel):
+    building: str
+    number: str
+    floor: int | None
+
+
 class StudentMatchingOut(BaseModel):
     # not_needed: single room. no_questionnaire: not submitted yet. waiting: submitted, no approved room yet.
     state: Literal["not_needed", "no_questionnaire", "waiting", "matched"]
     room_type: RoomType | None
     approved_at: datetime | None = None
+    # Phase 4: the room the Housing Office placed the group in (None until a room is assigned).
+    room: AssignedRoomOut | None = None
     group: GroupOut | None = None
     # The student compared with each roommate (the student is always student_1).
     pairs: list[PairOut] = []

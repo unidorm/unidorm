@@ -28,7 +28,10 @@ The team now delivers this plan in three course phases:
 - **Phase 3 – Matching System (done):** matching algorithm (`backend/app/services/matching_service.py`,
   see MATCHING_ALGORITHM.md), room groups of 2–4 with RoomScore, manager sign-in, run / review / approve /
   reject, compare tool, student results page (rows 5–6).
-- **Next:** room numbers for approved groups and the roommate agreement, feedback surveys, relocations.
+- **Phase 4 – Housing Manager Portal (done):** dashboard statistics, rooms and room details, students with
+  filters, compatibility by category, red flags from the questionnaire answers, change group with recalculated
+  scores, approve a group into a room with capacity and one-room-per-student checks (row 6).
+- **Next:** the roommate agreement, feedback surveys, relocations.
 
 ## Main modules
 

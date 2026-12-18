@@ -3,7 +3,8 @@
 Run from the backend/ folder:  python -m app.db.init_db
 
 Safe to run again: missing tables are created (Phase 3 adds matching_runs, roommate_groups and
-roommate_group_members), the Phase 2 columns are added to an existing
+roommate_group_members; Phase 4 adds rooms and room_assignments
+and three columns on roommate_groups), the Phase 2 columns are added to an existing
 `users` table (Stage 1 databases), and the questionnaire is inserted or updated.
 Migrations with Alembic replace this script when the schema starts changing often.
 """
@@ -24,12 +25,21 @@ _USER_COLUMNS = [
 ]
 
 
+# Columns added to `roommate_groups` in Phase 4 (the room of an approved group, manual edits).
+_GROUP_COLUMNS = [
+    "ALTER TABLE roommate_groups ADD COLUMN IF NOT EXISTS room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL",
+    "ALTER TABLE roommate_groups ADD COLUMN IF NOT EXISTS modified_at TIMESTAMP WITH TIME ZONE",
+    "ALTER TABLE roommate_groups ADD COLUMN IF NOT EXISTS modified_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
+    "CREATE INDEX IF NOT EXISTS ix_roommate_groups_room_id ON roommate_groups (room_id)",
+]
+
+
 def init_db() -> list[str]:
     """Creates missing tables, adds new columns, seeds the survey. Returns all table names."""
     Base.metadata.create_all(bind=engine)
     with engine.begin() as connection:
         ROOM_TYPE_ENUM.create(connection, checkfirst=True)
-        for statement in _USER_COLUMNS:
+        for statement in _USER_COLUMNS + _GROUP_COLUMNS:
             connection.execute(text(statement))
     with SessionLocal() as db:
         seed_survey(db)

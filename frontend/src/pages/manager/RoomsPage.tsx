@@ -1,17 +1,21 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { ManagerDesk } from "../../components/illustrations/Illustrations";
 import { Mascot } from "../../components/illustrations/Mascot";
 import PageHeader from "../../components/layout/PageHeader";
+import ApproveDialog from "../../components/manager/ApproveDialog";
+import GroupCategories from "../../components/manager/GroupCategories";
+import { groupEditPath, roomName, roomPath } from "../../components/manager/labels";
+import { RedFlagBadges } from "../../components/manager/RedFlagList";
 import ScoreRing from "../../components/matching/ScoreRing";
-import { Button, ButtonLink, Card, ErrorState, FormMessage, Icon, LoadingState, Pill, StatCard } from "../../components/ui";
+import { Button, ButtonLink, Card, Dialog, ErrorState, FormMessage, Icon, LoadingState, Pill, StatCard } from "../../components/ui";
 import { ROUTES } from "../../config/routes";
 import { useApi } from "../../hooks/useApi";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { api } from "../../services/api";
 import { errorMessage } from "../../services/apiClient";
-import type { EligibleStudent, RoommateGroupSummary } from "../../types/api";
+import type { EligibleStudent, ManagerGroup, RoommateGroupSummary } from "../../types/api";
 import type { Tone } from "../../types/ui";
 import { cx } from "../../utils/cx";
 import { ROOM_TYPE_LABELS, formatDate } from "../../utils/studentProgress";
@@ -26,10 +30,13 @@ export const groupPath = (id: number) => ROUTES.manager.roomGroup.replace(":grou
 
 function GroupCard({
   group,
+  details,
   busy,
   onDecide,
 }: {
   group: RoommateGroupSummary;
+  /** Phase 4 data for the same group: categories, red flags, room. */
+  details?: ManagerGroup;
   busy: boolean;
   onDecide?: (approve: boolean) => void;
 }) {
@@ -55,11 +62,32 @@ function GroupCard({
           <b className={result.worst_pair < 60 ? "text-danger" : "text-text"}>{result.worst_pair}%</b>
         </p>
       )}
+      {details && (
+        <div className="mt-3 flex flex-col gap-2">
+          <GroupCategories compact overall={result.room_score} level={result.compatibility_level} categories={details.categories} />
+          <div>
+            <RedFlagBadges counts={details.red_flag_counts} />
+          </div>
+        </div>
+      )}
       {group.status === "approved" && (
         <p className="mt-3 text-sm text-muted">
           Approved {formatDate(group.decided_at)}
           {group.decided_by ? ` by ${group.decided_by}` : ""}
+          {details?.room ? (
+            <>
+              {" · "}
+              <Link to={roomPath(details.room.id)} className="font-semibold text-accent hover:underline">
+                {roomName(details.room)}
+              </Link>
+            </>
+          ) : (
+            <span className="text-warning"> · no room yet</span>
+          )}
         </p>
+      )}
+      {details?.modified_at && group.status === "proposed" && (
+        <p className="mt-2 text-xs text-muted">Changed by {details.modified_by ?? "a manager"}</p>
       )}
       <div className="mt-4 flex flex-wrap gap-2 pt-1">
         <ButtonLink to={groupPath(group.id)} variant="outline" size="sm">
@@ -67,6 +95,10 @@ function GroupCard({
         </ButtonLink>
         {onDecide && (
           <>
+            <ButtonLink to={groupEditPath(group.id)} variant="outline" size="sm">
+              <Icon name="edit" size={16} />
+              Change
+            </ButtonLink>
             <Button size="sm" onClick={() => onDecide(true)} disabled={busy}>
               <Icon name="check" size={16} />
               Approve
@@ -85,6 +117,11 @@ export default function RoomsPage() {
   usePageTitle("Room groups");
   const navigate = useNavigate();
   const { data, error, loading, reload, setData } = useApi(api.matching.overview);
+  const loadDetails = useCallback((signal: AbortSignal) => api.manager.groups(undefined, signal), []);
+  const details = useApi(loadDetails);
+  const [approving, setApproving] = useState<ManagerGroup | null>(null);
+  const [rejecting, setRejecting] = useState<RoommateGroupSummary | null>(null);
+  const [confirmRun, setConfirmRun] = useState(false);
   const [running, setRunning] = useState(false);
   const [busyGroup, setBusyGroup] = useState<number | null>(null);
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
@@ -94,13 +131,22 @@ export default function RoomsPage() {
   if (error || !data) return <ErrorState error={error} onRetry={reload} title="Could not load room groups" />;
 
   const waiting = data.students.filter((student) => student.match_status === "waiting").length;
+  const detailById = new Map((details.data ?? []).map((group) => [group.id, group]));
+  const changedProposals = data.proposed.filter((group) => detailById.get(group.id)?.modified_at).length;
+
+  const refresh = () => {
+    reload();
+    details.reload();
+  };
 
   const runMatching = async () => {
+    setConfirmRun(false);
     setMessage(null);
     setRunning(true);
     try {
       const next = await api.matching.run();
       setData(next);
+      details.reload();
       const count = next.last_run?.proposed_count ?? 0;
       setMessage({
         tone: "success",
@@ -116,19 +162,29 @@ export default function RoomsPage() {
     }
   };
 
-  const decide = async (group: RoommateGroupSummary, approve: boolean) => {
+  // Approving always goes through the room dialog; rejecting through a confirmation.
+  const decide = (group: RoommateGroupSummary, approve: boolean) => {
+    if (!approve) {
+      setRejecting(group);
+      return;
+    }
+    const full = detailById.get(group.id);
+    if (full) setApproving(full);
+    else setMessage({ tone: "danger", text: "Group details are still loading. Try again in a moment." });
+  };
+
+  const reject = async (group: RoommateGroupSummary) => {
     setMessage(null);
     setBusyGroup(group.id);
     try {
-      await (approve ? api.matching.approve(group.id) : api.matching.reject(group.id));
+      await api.matching.reject(group.id);
       const names = group.result.members.map((member) => member.full_name).join(", ");
-      setMessage({
-        tone: "success",
-        text: approve ? `Approved: ${names}. They can now see their room.` : `Rejected: ${names}. They will be matched again in the next run.`,
-      });
+      setMessage({ tone: "success", text: `Rejected: ${names}. They will be matched again in the next run.` });
       setSelected([]);
-      reload();
+      setRejecting(null);
+      refresh();
     } catch (reason) {
+      setRejecting(null);
       setMessage({ tone: "danger", text: errorMessage(reason) });
     } finally {
       setBusyGroup(null);
@@ -145,7 +201,12 @@ export default function RoomsPage() {
         title="Room groups"
         description="UniDorm scores how well students fit together and proposes room groups. Nothing is final until you approve it."
         actions={
-          <Button size="lg" onClick={runMatching} loading={running} disabled={data.students.length < 2}>
+          <Button
+            size="lg"
+            onClick={() => (data.proposed.length > 0 ? setConfirmRun(true) : runMatching())}
+            loading={running}
+            disabled={data.students.length < 2}
+          >
             Run matching
           </Button>
         }
@@ -204,7 +265,13 @@ export default function RoomsPage() {
         ) : (
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.proposed.map((group) => (
-              <GroupCard key={group.id} group={group} busy={busyGroup === group.id} onDecide={(approve) => decide(group, approve)} />
+              <GroupCard
+                key={group.id}
+                group={group}
+                details={detailById.get(group.id)}
+                busy={busyGroup === group.id}
+                onDecide={(approve) => decide(group, approve)}
+              />
             ))}
           </ul>
         )}
@@ -217,7 +284,7 @@ export default function RoomsPage() {
           </h2>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.approved.map((group) => (
-              <GroupCard key={group.id} group={group} busy={false} />
+              <GroupCard key={group.id} group={group} details={detailById.get(group.id)} busy={false} />
             ))}
           </ul>
         </section>
@@ -292,6 +359,46 @@ export default function RoomsPage() {
           </div>
         )}
       </Card>
+      <ApproveDialog
+        group={approving}
+        onClose={() => setApproving(null)}
+        onDone={(result) => {
+          setApproving(null);
+          const names = result.result.members.map((member) => member.full_name).join(", ");
+          setMessage({
+            tone: "success",
+            text: `Approved: ${names}, placed in ${result.room ? roomName(result.room) : "the room"}. They can now see their room.`,
+          });
+          setSelected([]);
+          refresh();
+        }}
+      />
+      <Dialog
+        open={rejecting !== null}
+        title="Reject this group?"
+        confirmLabel="Reject group"
+        danger
+        busy={rejecting !== null && busyGroup === rejecting.id}
+        onConfirm={() => rejecting && reject(rejecting)}
+        onClose={() => setRejecting(null)}
+      >
+        <p>
+          {rejecting?.result.members.map((member) => member.full_name).join(", ")} will not be placed together. They are matched
+          again in the next run.
+        </p>
+      </Dialog>
+      <Dialog
+        open={confirmRun}
+        title="Run matching again?"
+        confirmLabel="Run matching"
+        onConfirm={runMatching}
+        onClose={() => setConfirmRun(false)}
+      >
+        <p>
+          The {data.proposed.length} open {data.proposed.length === 1 ? "proposal is" : "proposals are"} replaced by new ones
+          {changedProposals > 0 ? `, including ${changedProposals} you changed by hand` : ""}. Approved groups are kept.
+        </p>
+      </Dialog>
     </>
   );
 }

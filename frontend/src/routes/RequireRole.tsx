@@ -8,7 +8,7 @@ import type { UserRole } from "../types/api";
 /** Where each role lands after signing in. */
 export const HOME_BY_ROLE: Record<UserRole, string> = {
   student: ROUTES.student.home,
-  housing_manager: ROUTES.manager.rooms,
+  housing_manager: ROUTES.manager.dashboard,
 };
 
 /**

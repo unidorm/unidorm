@@ -15,3 +15,7 @@ export { default as StatCard } from "./StatCard";
 export { default as Stepper } from "./Stepper";
 export type { StepperStep } from "./Stepper";
 export { ErrorState, FormMessage, LoadingState } from "./StateViews";
+export { default as Dialog } from "./Dialog";
+export type { DialogProps } from "./Dialog";
+export { default as Select } from "./Select";
+export type { SelectProps } from "./Select";

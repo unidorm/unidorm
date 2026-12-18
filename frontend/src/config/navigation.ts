@@ -35,10 +35,19 @@ export const PORTALS: Record<Portal, PortalConfig> = {
     sidebarLabel: "Housing office",
     subtitle: "Housing Office · Jastar City",
     switchLabel: "Housing manager",
-    homePath: ROUTES.manager.rooms,
+    homePath: ROUTES.manager.dashboard,
     items: [
-      { id: "rooms", label: "Room groups", path: ROUTES.manager.rooms, icon: "door", status: "available" },
       { id: "dashboard", label: "Dashboard", path: ROUTES.manager.dashboard, icon: "dashboard", status: "available" },
+      { id: "rooms", label: "Room groups", path: ROUTES.manager.rooms, icon: "door", status: "available" },
+      { id: "room-list", label: "Rooms", path: ROUTES.manager.roomList, icon: "building", status: "available" },
+      { id: "students", label: "Students", path: ROUTES.manager.students, icon: "users", status: "available" },
+      {
+        id: "compatibility",
+        label: "Compatibility",
+        path: ROUTES.manager.compatibility,
+        icon: "chart",
+        status: "available",
+      },
       {
         id: "feedback",
         label: "Feedback surveys",
