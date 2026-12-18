@@ -243,6 +243,7 @@ $env:TEST_DATABASE_URL="postgresql+psycopg://unidorm_user:PASSWORD@localhost:543
 - [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)
 - [docs/PHASE5_ROOMMATE_AGREEMENT.md](docs/PHASE5_ROOMMATE_AGREEMENT.md): agreement workflow, versioning and signatures
 - [docs/MATCHING_ALGORITHM.md](docs/MATCHING_ALGORITHM.md): the scoring rules, formulas and examples
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the live site on Render + Neon, environment variables, analytics
 
 ## Security
 

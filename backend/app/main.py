@@ -1,9 +1,12 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routers import agreement, auth, health, manager, matching, portal, student, survey
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.web.frontend import mount_frontend
 
 settings = get_settings()
 
@@ -34,3 +37,6 @@ app.include_router(matching.student_router)
 app.include_router(manager.router)
 app.include_router(agreement.student_router)
 app.include_router(agreement.manager_router)
+
+# Production: the built website (frontend/dist) is served by this same app. Must come after the API routers.
+mount_frontend(app, Path(settings.frontend_dist))
