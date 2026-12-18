@@ -8,14 +8,17 @@ The algorithm only proposes groups. A group becomes final, and its students are 
 only when a housing manager approves it here (approve_into_room / assign_room).
 """
 
+import secrets
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.matching import GroupStatus, RoommateGroup, RoommateGroupMember
+from app.core.security import hash_password
+from app.models.auth_session import AuthSession
+from app.models.matching import GroupStatus, MatchingRun, RoommateGroup, RoommateGroupMember
 from app.models.room import Room, RoomAssignment
 from app.models.survey import ResponseStatus, SurveyResponse
 from app.models.user import RoomType, User, UserRole
@@ -37,10 +40,12 @@ from app.schemas.manager import (
     RoomOut,
     RoomRefOut,
     StudentGroupRef,
+    TemporaryPasswordOut,
 )
 from app.services import agreement as agreement_service
 from app.services import matching_service as ms
 from app.services import red_flags as rf
+from app.services import room_groups
 from app.services.room_groups import SHARED_ROOMS, _Context, _group_out, _pair_out
 
 UTC = timezone.utc
@@ -703,5 +708,66 @@ def remove_single_room(db: Session, user_id: int) -> ManagerStudentOut:
     if assignment.group_id is not None:
         raise _conflict("This student lives in a shared room: change it on the room group page.")
     db.delete(assignment)
+    db.commit()
+    return next(s for s in list_students(db) if s.id == user.id)
+
+
+# --- Groups made by hand, passwords, room types ------------------------------------------------
+
+_ROOM_TYPE_BY_SIZE = {2: RoomType.DOUBLE, 3: RoomType.TRIPLE, 4: RoomType.QUAD}
+
+
+def create_group(db: Session, user_ids: list[int], manager: User) -> ManagerGroupDetailOut:
+    """A proposed group chosen by the manager, for students the matching could not place
+    (for example the third student when only pairs fit). Same checks as changing a group."""
+    room_type = _ROOM_TYPE_BY_SIZE[len(user_ids)]
+    errors, _ = _check_members(db, user_ids, None, lock=True)
+    if errors:
+        raise _conflict(errors[0])
+    result = ms.score_group(ms.load_profiles(db, user_ids), user_ids)
+    run = db.scalar(select(MatchingRun).order_by(MatchingRun.id.desc()).limit(1))
+    if run is None:
+        run = MatchingRun(started_by_id=manager.id, eligible_count=0)
+        db.add(run)
+        db.flush()
+    group = RoommateGroup(
+        run_id=run.id,
+        room_type=room_type,
+        status=GroupStatus.PROPOSED,
+        room_score=result.room_score,
+        average_pairs=result.average_pairs,
+        worst_pair=result.worst_pair,
+        compatibility_level=result.compatibility_level,
+        modified_at=datetime.now(UTC),
+        modified_by_id=manager.id,
+        members=[RoommateGroupMember(user_id=user_id) for user_id in sorted(user_ids)],
+    )
+    db.add(group)
+    db.commit()
+    return group_detail(db, group.id)
+
+
+def reset_password(db: Session, user_id: int) -> TemporaryPasswordOut:
+    """For a student who forgot their password: a new temporary password, and every old sign-in ends."""
+    user = db.scalar(select(User).where(User.id == user_id, User.role == UserRole.STUDENT))
+    if user is None:
+        raise _not_found(f"No student with id {user_id}.")
+    alphabet = "abcdefghjkmnpqrstuvwxyz"
+    temporary = "".join(secrets.choice(alphabet) for _ in range(6)) + "".join(secrets.choice("23456789") for _ in range(4))
+    user.password_hash = hash_password(temporary)
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+    db.commit()
+    return TemporaryPasswordOut(temporary_password=temporary)
+
+
+def change_room_type(db: Session, user_id: int, room_type: RoomType) -> ManagerStudentOut:
+    """The Housing Office changes a student's room type (students cannot after the questionnaire)."""
+    user = db.scalar(select(User).where(User.id == user_id, User.role == UserRole.STUDENT).with_for_update())
+    if user is None:
+        raise _not_found(f"No student with id {user_id}.")
+    if room_groups.in_active_group_or_room(db, user.id):
+        raise _conflict(f"{user.full_name} is in a roommate group or a room. Remove them from it first.")
+    user.room_preference = room_type
+    user.room_preference_updated_at = datetime.now(UTC)
     db.commit()
     return next(s for s in list_students(db) if s.id == user.id)

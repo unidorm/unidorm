@@ -36,6 +36,8 @@ export default function StudentsPage() {
   const [removing, setRemoving] = useState<ManagerStudent | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [resetting, setResetting] = useState<ManagerStudent | null>(null);
+  const [retyping, setRetyping] = useState<ManagerStudent | null>(null);
   const changed = () => {
     setVersion((value) => value + 1);
     rooms.reload();
@@ -130,7 +132,7 @@ export default function StudentsPage() {
         ) : (
           <div className="overflow-x-auto">
             <p className="mb-2 text-xs text-muted">{students.length} students</p>
-            <table className="w-full min-w-[56rem] text-left text-sm">
+            <table className="w-full min-w-[64rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
                   <th className="py-2 font-semibold">Student</th>
@@ -195,6 +197,7 @@ export default function StudentsPage() {
                       )}
                     </td>
                     <td className="py-2.5 text-right">
+                      <div className="flex flex-wrap justify-end gap-2">
                       {student.status === "single_room" && (
                         <Button size="sm" onClick={() => setPlacing(student)}>
                           Assign room
@@ -212,6 +215,15 @@ export default function StudentsPage() {
                           Remove
                         </Button>
                       )}
+                      {!student.group && !student.room && (
+                        <Button size="sm" variant="outline" onClick={() => setRetyping(student)}>
+                          Room type
+                        </Button>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => setResetting(student)}>
+                        Reset password
+                      </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -221,6 +233,17 @@ export default function StudentsPage() {
         )}
       </Card>
 
+      {resetting && <ResetPasswordDialog student={resetting} onClose={() => setResetting(null)} />}
+      {retyping && (
+        <RoomTypeDialog
+          student={retyping}
+          onClose={() => setRetyping(null)}
+          onDone={() => {
+            setRetyping(null);
+            changed();
+          }}
+        />
+      )}
       {placing && (
         <SingleRoomDialog
           student={placing}
@@ -325,6 +348,109 @@ function SingleRoomDialog({
             ))}
           </Select>
         )}
+        {error && <FormMessage tone="danger">{error}</FormMessage>}
+      </div>
+    </Dialog>
+  );
+}
+
+/** A student forgot the password: the manager makes a temporary one and tells it to the student in person. */
+function ResetPasswordDialog({ student, onClose }: { student: ManagerStudent; onClose: () => void }) {
+  const [password, setPassword] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    if (password) return onClose();
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.manager.resetPassword(student.id);
+      setPassword(result.temporary_password);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      title={password ? "Temporary password" : `Reset the password of ${student.full_name}?`}
+      confirmLabel={password ? "Done" : "Reset password"}
+      busy={busy}
+      onConfirm={confirm}
+      onClose={() => !busy && onClose()}
+    >
+      <div className="grid gap-3">
+        {password ? (
+          <>
+            <p>
+              Give this password to {student.full_name} ({student.email}). It is shown only once. The student can change
+              it on the Home page after signing in.
+            </p>
+            <p className="rounded-lg bg-surface-sunken px-4 py-3 text-center font-mono text-lg font-semibold tracking-wider">
+              {password}
+            </p>
+          </>
+        ) : (
+          <p>
+            The old password stops working and the student is signed out everywhere. You will see a new temporary
+            password to give to the student.
+          </p>
+        )}
+        {error && <FormMessage tone="danger">{error}</FormMessage>}
+      </div>
+    </Dialog>
+  );
+}
+
+/** The student asked for another room type after the questionnaire. Only before they are in a group or a room. */
+function RoomTypeDialog({
+  student,
+  onClose,
+  onDone,
+}: {
+  student: ManagerStudent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [roomType, setRoomType] = useState<RoomType>(student.room_preference ?? "double");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.manager.changeRoomType(student.id, roomType);
+      onDone();
+    } catch (reason) {
+      setError(errorMessage(reason));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      title={`Room type for ${student.full_name}`}
+      confirmLabel="Save room type"
+      busy={busy}
+      confirmDisabled={roomType === student.room_preference}
+      onConfirm={confirm}
+      onClose={() => !busy && onClose()}
+    >
+      <div className="grid gap-3">
+        <p>The new room type is used the next time you run matching.</p>
+        <Select label="Room type" value={roomType} onChange={(event) => setRoomType(event.target.value as RoomType)}>
+          {Object.entries(ROOM_TYPE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
         {error && <FormMessage tone="danger">{error}</FormMessage>}
       </div>
     </Dialog>

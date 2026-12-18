@@ -83,3 +83,14 @@ Students who ask for a single room skip the questionnaire and matching. The hous
 assignment without a roommate group (`room_assignments.group_id` is empty), and there is no Roommate Agreement.
 **Remove** takes the room away again, for example after an approved relocation request. Endpoints:
 `GET /api/manager/students/{id}/single-room-options`, `POST` / `DELETE /api/manager/students/{id}/single-room`.
+
+## Pilot tools (audit fixes)
+
+Found while walking through the whole pilot, from registration to the room:
+
+- **Create group** (Room groups → Compare students): students the algorithm left without a group can be put together by hand (2–4 students, same gender). The room type follows the group size. The group is only *proposed*: the manager still approves it and picks a room. Approve it before running matching again, because a new run replaces proposed groups.
+- **Reset password** (Students): gives a temporary password, shown once; the student's old sessions end. Students change it with **Change password** on their Home page (`PUT /api/auth/password`). The login page tells students to ask the Housing Office.
+- **Room type** (Students): changes a student's room type while they are not in a group or a room.
+- **Documents page**: the application row shows the real step or the room; the dormitory rules open in a dialog (short version in `frontend/src/data/student.ts`).
+- **Register page**: a line about which data is kept and why. **Help page**: put the team's contact in `housingContact` in `frontend/src/data/student.ts`.
+- **Announcements and key dates** (`backend/app/services/portal.py`) describe the pilot instead of sample dates.

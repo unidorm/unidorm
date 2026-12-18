@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { CampusScene, StepArt } from "../../components/illustrations/Illustrations";
 import { Confetti, Doodles, Mascot, MascotTip, Squiggle } from "../../components/illustrations/Mascot";
-import { ButtonLink, Card, ErrorState, FormMessage, Icon, LoadingState, Pill, ProgressBar, StatCard } from "../../components/ui";
+import { Button, ButtonLink, Card, ErrorState, FormMessage, Icon, LoadingState, Pill, ProgressBar, StatCard } from "../../components/ui";
 import { ROUTES } from "../../config/routes";
 import { accommodationStages, howItWorks } from "../../data/student";
 import { useApi } from "../../hooks/useApi";
@@ -12,6 +13,7 @@ import { api } from "../../services/api";
 import type { Dashboard } from "../../types/api";
 import { cx } from "../../utils/cx";
 import { ROOM_TYPE_LABELS, SURVEY_STATE, currentStage, firstName, formatDate } from "../../utils/studentProgress";
+import ChangePasswordDialog from "../../components/account/ChangePasswordDialog";
 
 /** The one next thing the student should do, with the matching button. */
 function NextStep({ dashboard }: { dashboard: Dashboard }) {
@@ -127,6 +129,7 @@ export default function StudentHomePage() {
   const flash = location.state as { welcome?: boolean; submitted?: boolean } | null;
   const { data: dashboard, error, loading, reload } = useApi(api.student.dashboard);
   const { announcements, keyDates } = usePortalInfo("student");
+  const [changingPassword, setChangingPassword] = useState(false);
 
   if (loading && !dashboard) return <LoadingState label="Loading your dashboard…" />;
   if (error || !dashboard) return <ErrorState error={error} onRetry={reload} title="Could not load your dashboard" />;
@@ -211,7 +214,15 @@ export default function StudentHomePage() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <QuestionnaireCard dashboard={dashboard} />
-        <Card title="Your account" description="Details from your UniDorm account.">
+        <Card
+          title="Your account"
+          description="Details from your UniDorm account."
+          actions={
+            <Button size="sm" variant="outline" onClick={() => setChangingPassword(true)}>
+              Change password
+            </Button>
+          }
+        >
           <dl className="divide-y divide-border text-sm">
             <div className="flex justify-between gap-4 py-2.5 first:pt-0">
               <dt className="text-muted">Name</dt>
@@ -228,6 +239,7 @@ export default function StudentHomePage() {
           </dl>
         </Card>
       </div>
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
 
       <Card className="mt-6" padding="lg" title="How it works" description="Four steps from your application to your room.">
         <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

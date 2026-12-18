@@ -71,3 +71,11 @@ def login(db: Session, data: LoginRequest) -> AuthResponse:
 def logout(db: Session, session: AuthSession) -> None:
     db.delete(session)
     db.commit()
+
+
+def change_password(db: Session, user: User, current: str, new: str) -> None:
+    """The signed-in user changes their password (for example after a reset by the Housing Office)."""
+    if not verify_password(current, user.password_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The current password is not correct.")
+    user.password_hash = hash_password(new)
+    db.commit()

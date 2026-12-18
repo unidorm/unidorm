@@ -52,6 +52,11 @@ export const api = {
       apiRequest<AuthResponse>("/api/auth/login", { method: "POST", body: data }),
     logout: () => apiRequest<void>("/api/auth/logout", { method: "POST" }),
     me: (signal?: AbortSignal) => apiRequest<User>("/api/auth/me", { signal }),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      apiRequest<void>("/api/auth/password", {
+        method: "PUT",
+        body: { current_password: currentPassword, new_password: newPassword },
+      }),
   },
   student: {
     dashboard: (signal?: AbortSignal) => apiRequest<Dashboard>("/api/student/dashboard", { signal }),
@@ -155,6 +160,13 @@ export const api = {
       apiRequest<ManagerStudent>(`/api/manager/students/${userId}/single-room`, { method: "POST", body: { room_id: roomId } }),
     removeSingleRoom: (userId: number) =>
       apiRequest<ManagerStudent>(`/api/manager/students/${userId}/single-room`, { method: "DELETE" }),
+    /** Manager tools: a group made by hand, a temporary password, a new room type. */
+    createGroup: (userIds: number[]) =>
+      apiRequest<ManagerGroupDetail>("/api/manager/groups", { method: "POST", body: { user_ids: userIds } }),
+    resetPassword: (userId: number) =>
+      apiRequest<{ temporary_password: string }>(`/api/manager/students/${userId}/reset-password`, { method: "POST" }),
+    changeRoomType: (userId: number, roomType: RoomType) =>
+      apiRequest<ManagerStudent>(`/api/manager/students/${userId}/room-type`, { method: "PUT", body: { room_type: roomType } }),
     /** Phase 6: feedback results (anonymous) and relocation requests. */
     feedback: (signal?: AbortSignal) => apiRequest<ManagerFeedbackRound[]>("/api/manager/feedback", { signal }),
     setFeedbackOpen: (roundKey: string, open: boolean) =>

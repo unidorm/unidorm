@@ -68,6 +68,10 @@ export default function LoginPage() {
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
         />
+        <p className="-mt-3 text-xs text-muted">
+          Forgot your password? Ask the Housing Office: they give you a temporary password, which you can change on your Home
+          page.
+        </p>
         <Button type="submit" size="lg" fullWidth loading={submitting}>
           Sign in
         </Button>

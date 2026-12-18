@@ -27,6 +27,8 @@ from app.schemas.manager import (
     RoomOut,
     Severity,
     SingleRoomIn,
+    RoomTypeIn,
+    TemporaryPasswordOut,
     StudentStatus,
 )
 from app.services import manager as service
@@ -136,3 +138,20 @@ def assign_single_room(
 @router.delete("/students/{user_id}/single-room", response_model=ManagerStudentOut)
 def remove_single_room(user_id: int, db: Session = Depends(get_db)) -> ManagerStudentOut:
     return service.remove_single_room(db, user_id)
+
+
+@router.post("/groups", response_model=ManagerGroupDetailOut, status_code=201)
+def create_group(data: MembersIn, manager: User = Depends(require_manager), db: Session = Depends(get_db)) -> ManagerGroupDetailOut:
+    """A proposed group of 2-4 students chosen by the manager (for students the matching left over)."""
+    return service.create_group(db, data.user_ids, manager)
+
+
+@router.post("/students/{user_id}/reset-password", response_model=TemporaryPasswordOut)
+def reset_password(user_id: int, db: Session = Depends(get_db)) -> TemporaryPasswordOut:
+    """A temporary password for a student who forgot theirs; shown once, the student changes it after signing in."""
+    return service.reset_password(db, user_id)
+
+
+@router.put("/students/{user_id}/room-type", response_model=ManagerStudentOut)
+def change_room_type(user_id: int, data: RoomTypeIn, db: Session = Depends(get_db)) -> ManagerStudentOut:
+    return service.change_room_type(db, user_id, data.room_type)

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { EmptyBox, HelpBubbles } from "../../components/illustrations/Illustrations";
 import PageHeader from "../../components/layout/PageHeader";
 import { Card, Icon, Input } from "../../components/ui";
-import { helpTopics } from "../../data/student";
+import { helpTopics, housingContact } from "../../data/student";
 
 export default function HelpPage() {
   const [query, setQuery] = useState("");
@@ -64,8 +64,10 @@ export default function HelpPage() {
             <p className="eyebrow">Still stuck?</p>
             <h2 className="mt-1 font-display text-lg font-semibold">Contact the Housing Office</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
-              Contact details will be added by the Housing Office. For KBTU account problems, contact the KBTU IT
-              help desk.
+              {housingContact
+                ? `Write to the Housing Office team: ${housingContact}.`
+                : "Write to the Housing Office team through your KBTU contacts."}{" "}
+              Forgot your password? The Housing Office gives you a temporary one, and you change it on your Home page.
             </p>
           </div>
         </div>

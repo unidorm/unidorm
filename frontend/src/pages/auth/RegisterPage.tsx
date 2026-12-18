@@ -79,6 +79,10 @@ export default function RegisterPage() {
           onChange={set("password")} error={errors.password} />
         <Input id="register-confirm" label="Repeat password" type="password" autoComplete="new-password"
           value={values.confirm} onChange={set("confirm")} error={errors.confirm} />
+        <p className="text-xs text-muted">
+          We keep your name, KBTU email and questionnaire answers only to find roommates in this pilot. The KBTU Housing
+          Office can see them. Passwords are stored only as a secure hash, so nobody can read them.
+        </p>
         <Button type="submit" size="lg" fullWidth loading={submitting}>
           Create account
         </Button>

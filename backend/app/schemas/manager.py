@@ -198,3 +198,13 @@ class RoomOptionOut(RoomOut):
 
 class SingleRoomIn(BaseModel):
     room_id: int
+
+
+class TemporaryPasswordOut(BaseModel):
+    """Shown once to the manager, who gives it to the student. Only its hash is stored."""
+
+    temporary_password: str
+
+
+class RoomTypeIn(BaseModel):
+    room_type: RoomType

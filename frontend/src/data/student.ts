@@ -46,7 +46,7 @@ export const documents: DocumentItem[] = [
     id: "application",
     title: "Accommodation application",
     description: "Jastar City · academic year 2026/27",
-    status: { label: "Registration open", tone: "accent" },
+    status: { label: "Not started", tone: "neutral" },
   },
   {
     id: "agreement",
@@ -60,6 +60,19 @@ export const documents: DocumentItem[] = [
     description: "Always come first. The roommate agreement cannot change them.",
     status: { label: "Fixed text", tone: "success" },
   },
+];
+
+/** Shown on the Help page. Put the pilot team's email or Telegram here, e.g. "unidorm@kbtu.kz, Telegram @unidorm". */
+export const housingContact = "";
+
+/** Short version of the dormitory rules shown on the Documents page; the Housing Office gives the full text. */
+export const dormitoryRules: string[] = [
+  "Rooms are shared only by students of the same gender.",
+  "Smoking, alcohol and pets are not allowed in the dormitory.",
+  "Guests may visit only at the times set by the Housing Office and must leave the building on time.",
+  "Keep quiet hours at night so that everyone can sleep and study.",
+  "Keep your room and shared spaces clean; damage to dormitory property is paid by the student.",
+  "Moving to another room is possible only with the Housing Office's approval (use Relocation request on My room).",
 ];
 
 export const helpTopics: HelpTopic[] = [

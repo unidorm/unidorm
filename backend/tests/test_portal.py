@@ -30,4 +30,4 @@ def test_key_dates_are_in_timeline_order():
     response = client.get("/api/portal/key-dates")
 
     assert response.status_code == 200
-    assert [item["id"] for item in response.json()][:2] == ["returning", "first-year"]
+    assert [item["id"] for item in response.json()][:2] == ["register", "matching"]

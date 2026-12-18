@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import PageHeader from "../../components/layout/PageHeader";
 import GroupDetailView from "../../components/matching/GroupDetailView";
@@ -11,7 +11,8 @@ import { api } from "../../services/api";
 import { errorMessage } from "../../services/apiClient";
 import type { GroupDetail } from "../../types/api";
 import { cx } from "../../utils/cx";
-import { ROOM_TYPE_LABELS } from "../../utils/studentProgress";
+import { GENDER_LABELS, ROOM_TYPE_LABELS } from "../../utils/studentProgress";
+import { groupPath } from "./RoomsPage";
 
 /** Manager tool: pick 2-4 students and see how compatible they would be. The backend does all scoring. */
 export default function ComparePage() {
@@ -24,6 +25,10 @@ export default function ComparePage() {
   const [result, setResult] = useState<GroupDetail | null>(null);
   const [comparing, setComparing] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [onlyWaiting, setOnlyWaiting] = useState(false);
+  const navigate = useNavigate();
 
   // Compare whatever is in the URL (?ids=3,7), so results can be reloaded and shared.
   useEffect(() => {
@@ -48,6 +53,24 @@ export default function ComparePage() {
   if (overview.error || !overview.data)
     return <ErrorState error={overview.error} onRetry={overview.reload} title="Could not load students" />;
 
+  const students = overview.data.students;
+  const waitingCount = students.filter((student) => student.match_status === "waiting").length;
+  const shown = onlyWaiting ? students.filter((student) => student.match_status === "waiting" || selected.includes(student.id)) : students;
+  // Only students without a group can form a new group; the backend checks gender, room type and room size again.
+  const canCreate = selected.length >= 2 && selected.every((id) => students.find((s) => s.id === id)?.match_status === "waiting");
+
+  const createGroup = async () => {
+    setCreating(true);
+    setCreateError(null);
+    try {
+      const group = await api.manager.createGroup(selected);
+      navigate(groupPath(group.id));
+    } catch (reason) {
+      setCreateError(errorMessage(reason));
+      setCreating(false);
+    }
+  };
+
   const toggle = (id: number) =>
     setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : current.length < 4 ? [...current, id] : current));
 
@@ -60,7 +83,7 @@ export default function ComparePage() {
       <PageHeader
         eyebrow="Housing Office · Compare students"
         title="Compare students"
-        description="Choose 2 to 4 students to see their pair scores and, for 3–4 students, the room score."
+        description="Choose 2 to 4 students to see their pair scores. Students the algorithm left without a group can be put together here with Create group."
       />
 
       <Card
@@ -68,16 +91,36 @@ export default function ComparePage() {
         title="Students"
         description={`${selected.length} of 4 chosen`}
         actions={
-          <Button onClick={() => setParams({ ids: selected.join(",") })} disabled={selected.length < 2} loading={comparing}>
-            Compare
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setParams({ ids: selected.join(",") })}
+              disabled={selected.length < 2}
+              loading={comparing}
+            >
+              Compare
+            </Button>
+            <Button onClick={createGroup} disabled={!canCreate} loading={creating}>
+              Create group
+            </Button>
+          </div>
         }
       >
-        {overview.data.students.length === 0 ? (
+        {waitingCount > 0 && (
+          <label className="mb-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={onlyWaiting} onChange={(event) => setOnlyWaiting(event.target.checked)} />
+            Show only students without a group ({waitingCount})
+          </label>
+        )}
+        {createError && <FormMessage tone="danger">{createError}</FormMessage>}
+        {selected.length >= 2 && !canCreate && (
+          <p className="mb-3 text-xs text-muted">Create group needs students who are not in a group yet.</p>
+        )}
+        {students.length === 0 ? (
           <p className="text-sm text-muted">No student has submitted the questionnaire yet.</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
-            {overview.data.students.map((student) => {
+            {shown.map((student) => {
               const checked = selected.includes(student.id);
               return (
                 <li key={student.id}>
@@ -92,7 +135,11 @@ export default function ComparePage() {
                     )}
                   >
                     {student.full_name}
-                    <span className="ml-2 text-xs text-muted">{ROOM_TYPE_LABELS[student.room_type]}</span>
+                    <span className="ml-2 text-xs text-muted">
+                      {ROOM_TYPE_LABELS[student.room_type]}
+                      {student.gender ? ` · ${GENDER_LABELS[student.gender]}` : ""}
+                      {student.match_status === "waiting" ? " · no group" : ""}
+                    </span>
                   </button>
                 </li>
               );
