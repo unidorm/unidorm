@@ -35,10 +35,16 @@ function NextStep({ dashboard }: { dashboard: Dashboard }) {
   }
   if (dashboard.matching.state === "matched") {
     return (
-      <ButtonLink to={ROUTES.student.matchingResults} size="lg">
-        Meet my roommates
-        <Icon name="arrowRight" size={18} />
-      </ButtonLink>
+      <>
+        <ButtonLink to={ROUTES.student.matchingResults} size="lg">
+          Meet my roommates
+          <Icon name="arrowRight" size={18} />
+        </ButtonLink>
+        <ButtonLink to={ROUTES.student.agreement} size="lg" variant="secondary">
+          <Icon name="file" size={18} />
+          Roommate agreement
+        </ButtonLink>
+      </>
     );
   }
   return (

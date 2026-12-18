@@ -4,7 +4,8 @@ Run from the backend/ folder:  python -m app.db.init_db
 
 Safe to run again: missing tables are created (Phase 3 adds matching_runs, roommate_groups and
 roommate_group_members; Phase 4 adds rooms and room_assignments
-and three columns on roommate_groups), the Phase 2 columns are added to an existing
+and three columns on roommate_groups; Phase 5 adds roommate_agreements, agreement_participants,
+agreement_versions and agreement_signatures), the Phase 2 columns are added to an existing
 `users` table (Stage 1 databases), and the questionnaire is inserted or updated.
 Migrations with Alembic replace this script when the schema starts changing often.
 """
@@ -15,6 +16,7 @@ import app.models  # noqa: F401  (registers the models on Base.metadata)
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.db.survey_seed import seed_survey
+from app.models.matching import GroupStatus, RoommateGroup
 from app.models.user import ROOM_TYPE_ENUM
 
 # Columns added to `users` in Phase 2. IF NOT EXISTS makes each statement safe to repeat.
@@ -34,6 +36,24 @@ _GROUP_COLUMNS = [
 ]
 
 
+def backfill_agreements(db) -> int:
+    """Phase 5: gives every group approved before Phase 5 its Roommate Agreement. Safe to repeat."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    from app.services.agreement import sync_group
+
+    groups = db.scalars(
+        select(RoommateGroup)
+        .where(RoommateGroup.status == GroupStatus.APPROVED)
+        .options(selectinload(RoommateGroup.members))
+    ).all()
+    for group in groups:
+        sync_group(db, group)
+    db.commit()
+    return len(groups)
+
+
 def init_db() -> list[str]:
     """Creates missing tables, adds new columns, seeds the survey. Returns all table names."""
     Base.metadata.create_all(bind=engine)
@@ -43,6 +63,7 @@ def init_db() -> list[str]:
             connection.execute(text(statement))
     with SessionLocal() as db:
         seed_survey(db)
+        backfill_agreements(db)
     return sorted(inspect(engine).get_table_names())
 
 

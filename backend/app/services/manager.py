@@ -38,6 +38,7 @@ from app.schemas.manager import (
     RoomRefOut,
     StudentGroupRef,
 )
+from app.services import agreement as agreement_service
 from app.services import matching_service as ms
 from app.services import red_flags as rf
 from app.services.room_groups import SHARED_ROOMS, _Context, _group_out, _pair_out
@@ -572,8 +573,11 @@ def _place(db: Session, group: RoommateGroup, room_id: int, manager: User) -> No
         db.add(RoomAssignment(room_id=room.id, user_id=user_id, group_id=group.id, assigned_by_id=manager.id))
 
 
-def _commit_placement(db: Session) -> None:
+def _commit_placement(db: Session, group: RoommateGroup, manager: User) -> None:
     try:
+        db.flush()
+        # Phase 5: the approved group gets (or updates) its Roommate Agreement in the same transaction.
+        agreement_service.sync_group(db, group, manager)
         db.commit()
     except IntegrityError:
         # The unique room_assignments.user_id caught a student placed twice by a concurrent request.
@@ -603,7 +607,7 @@ def approve_into_room(db: Session, group_id: int, room_id: int, manager: User) -
     group.status = GroupStatus.APPROVED
     group.decided_at = datetime.now(UTC)
     group.decided_by_id = manager.id
-    _commit_placement(db)
+    _commit_placement(db, group, manager)
     db.expire_all()
     return group_detail(db, group_id)
 
@@ -616,7 +620,7 @@ def assign_room(db: Session, group_id: int, room_id: int, manager: User) -> Mana
     if group.room_id is not None:
         raise _conflict("This group already has a room.")
     _place(db, group, room_id, manager)
-    _commit_placement(db)
+    _commit_placement(db, group, manager)
     db.expire_all()
     return group_detail(db, group_id)
 

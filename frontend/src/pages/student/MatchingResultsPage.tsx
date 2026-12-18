@@ -5,7 +5,7 @@ import PageHeader from "../../components/layout/PageHeader";
 import { firstName } from "../../components/matching/levels";
 import PairView from "../../components/matching/PairView";
 import RoomScoreSummary from "../../components/matching/RoomScoreSummary";
-import { ButtonLink, Card, ErrorState, LoadingState } from "../../components/ui";
+import { ButtonLink, Card, ErrorState, Icon, LoadingState } from "../../components/ui";
 import { ROUTES } from "../../config/routes";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../hooks/useApi";
@@ -76,7 +76,16 @@ export default function MatchingResultsPage() {
         }`}
       />
 
-      <Card className="mb-6" title="Your roommates">
+      <Card
+        className="mb-6"
+        title="Your roommates"
+        actions={
+          <ButtonLink to={ROUTES.student.agreement} size="sm">
+            <Icon name="file" size={16} />
+            Roommate agreement
+          </ButtonLink>
+        }
+      >
         <ul className="flex flex-wrap gap-3">
           {roommates.map((mate) => (
             <li key={mate.id} className="flex items-center gap-3 rounded-full bg-surface-sunken py-1.5 pl-1.5 pr-4">

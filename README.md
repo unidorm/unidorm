@@ -4,7 +4,14 @@ University dormitory roommate matching web application (KBTU, Jastar City), base
 
 Students answer a 15-question habits survey. A rule-based score compares them with possible roommates in five areas (Sleep 25%, Noise 20%, Cleanliness 20%, Visitors 20%, Study 15%). The housing manager reviews the results and makes the final decision. The system only recommends.
 
-> **Status: Phase 4 – Housing Manager Portal.** The housing manager has a dashboard with live statistics, a rooms
+> **Status: Phase 5 – Roommate Agreement.** When a housing manager approves a roommate group, the students get a
+> Roommate Agreement proposed from their questionnaire answers (six sections). They review and edit it together,
+> every saved change makes a new version, and each student signs for themselves after ticking the confirmation box.
+> The agreement is **Fully signed** only when every roommate signed the same, latest version; it is then locked.
+> The housing manager follows the signing progress and can withdraw an approval, which cancels the agreement.
+> Details: [docs/PHASE5_ROOMMATE_AGREEMENT.md](docs/PHASE5_ROOMMATE_AGREEMENT.md).
+>
+> **Phase 4 – Housing Manager Portal.** The housing manager has a dashboard with live statistics, a rooms
 > list and room details, a students list with search and filters, the compatibility results of every recommended
 > group by category, red flags built from the students' real answers, and can change a proposed group (scores are
 > recalculated by the Phase 3 algorithm before saving) and approve it into a room. The algorithm recommends; only
@@ -54,7 +61,7 @@ Create or update the tables and load the questionnaire (safe to run again; it al
 
 ```bash
 python -m app.db.init_db
-# prints: Tables in the database: auth_sessions, matching_runs, room_assignments, roommate_group_members,
+# prints: Tables in the database: agreement_participants, agreement_signatures, agreement_versions, auth_sessions, matching_runs, room_assignments, roommate_group_members,
 #         roommate_groups, rooms, survey_answer_options, survey_answers, survey_categories, survey_options, survey_questions,
 #         survey_responses, users
 ```
@@ -128,12 +135,20 @@ red flags are shown before saving; the group stays proposed) → **Approve and a
 same type with enough free places, confirm). **Rooms** shows occupancy and, per room, the proposed groups that fit.
 **Students** lists everyone with their group and room. **Compatibility** shows all groups and red flags.
 
+Roommate Agreement flow (Phase 5): after the manager approves a group, each student opens **Documents → Roommate
+agreement** (`/student/documents/roommate-agreement`, also linked from the dashboard and the matching results) →
+**Edit terms** (change any term, add or remove own rules; unsaved changes are highlighted) → **Save Changes**
+(new version; earlier signatures stop counting) → tick "I have read and agree…" → **Sign Agreement** → confirm.
+When everyone has signed the same version it shows **Fully signed** and is locked. The manager sees all agreements
+under **Agreements** and the agreement of each group on its page (with **Withdraw approval**).
+
 | Student portal | Housing manager portal |
 |---|---|
 | `/student/home` | `/manager/dashboard` |
 | `/student/accommodation` | `/manager/rooms` (room groups; + `/groups/:id`, `/groups/:id/edit`, `/compare`) |
 | `/student/roommate-matching` (+ `/survey`, `/review`, `/results`) | `/manager/dorm-rooms` (+ `/:roomId`) |
-| `/student/documents` | `/manager/students`, `/manager/compatibility` |
+| `/student/documents` (+ `/roommate-agreement`) | `/manager/students`, `/manager/compatibility` |
+| | `/manager/agreements` (+ `/:agreementId`) |
 | `/student/payments` (LATER) | `/manager/feedback`, `/manager/relocations` (LATER) |
 | `/student/help` | |
 
@@ -178,6 +193,20 @@ Phase 4 (housing manager only, 403 for students):
 | POST | `/api/manager/groups/{id}/approve` | `{"room_id": n}`: approves and places the students in the room (one transaction) |
 | POST | `/api/manager/groups/{id}/assign-room` | `{"room_id": n}`: gives a room to a group approved without one |
 
+Phase 5 (roommate agreement):
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/student/agreement` | The signed-in student's agreement (`state`: `available`, `not_matched`, `single_room`) |
+| GET | `/api/student/agreement/status` | Signing status of the current version: who signed, `all_signed` |
+| PUT | `/api/student/agreement` | `{"version": n, "sections": [...]}`: save edited terms; a change makes version n+1 (409 if n is outdated) |
+| POST | `/api/student/agreement/sign` | `{"version": n, "confirmed": true}`: sign version n as the signed-in student |
+| GET | `/api/student/agreements/{id}` | One agreement, only for the students of its approved group (403 otherwise) |
+| GET | `/api/manager/agreements?status=` | Manager: active agreements (or one status) with signing progress |
+| GET | `/api/manager/agreements/{id}` | Manager: one agreement, read-only |
+| GET / POST | `/api/manager/groups/{id}/agreement` | Manager: a group's agreement and cancelled ones / create it for an approved group |
+| POST | `/api/manager/groups/{id}/revoke` | Manager: withdraw an approval; the students leave the room, the agreement is cancelled |
+
 Red flags are the Phase 3 scoring rules that score below 60% for a pair (high severity below 30%), shown with both
 students' answers to the questions of that rule (`backend/app/services/red_flags.py`). A student can only have one
 room: `room_assignments.user_id` is unique, and approval locks the group, the room and the students.
@@ -212,6 +241,7 @@ $env:TEST_DATABASE_URL="postgresql+psycopg://unidorm_user:PASSWORD@localhost:543
 
 - [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md)
 - [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)
+- [docs/PHASE5_ROOMMATE_AGREEMENT.md](docs/PHASE5_ROOMMATE_AGREEMENT.md): agreement workflow, versioning and signatures
 - [docs/MATCHING_ALGORITHM.md](docs/MATCHING_ALGORITHM.md): the scoring rules, formulas and examples
 
 ## Security

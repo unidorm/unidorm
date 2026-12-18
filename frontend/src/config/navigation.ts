@@ -42,6 +42,13 @@ export const PORTALS: Record<Portal, PortalConfig> = {
       { id: "room-list", label: "Rooms", path: ROUTES.manager.roomList, icon: "building", status: "available" },
       { id: "students", label: "Students", path: ROUTES.manager.students, icon: "users", status: "available" },
       {
+        id: "agreements",
+        label: "Agreements",
+        path: ROUTES.manager.agreements,
+        icon: "file",
+        status: "available",
+      },
+      {
         id: "compatibility",
         label: "Compatibility",
         path: ROUTES.manager.compatibility,

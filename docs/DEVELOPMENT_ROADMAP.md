@@ -31,7 +31,10 @@ The team now delivers this plan in three course phases:
 - **Phase 4 – Housing Manager Portal (done):** dashboard statistics, rooms and room details, students with
   filters, compatibility by category, red flags from the questionnaire answers, change group with recalculated
   scores, approve a group into a room with capacity and one-room-per-student checks (row 6).
-- **Next:** the roommate agreement, feedback surveys, relocations.
+- **Phase 5 – Roommate Agreement (done):** agreement generated on approval from the questionnaire answers,
+  editing with versions, independent signatures with confirmation, Fully Signed only on the same latest version,
+  manager status view and withdrawing an approval.
+- **Next:** feedback surveys, relocations.
 
 ## Main modules
 

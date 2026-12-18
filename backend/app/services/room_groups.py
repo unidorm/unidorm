@@ -31,6 +31,7 @@ from app.schemas.matching import (
     StudentMatchingOut,
     StudentRef,
 )
+from app.services import agreement as agreement_service
 from app.services import matching_service as ms
 
 SHARED_ROOMS = (RoomType.DOUBLE, RoomType.TRIPLE, RoomType.QUAD)
@@ -273,6 +274,10 @@ def decide(db: Session, group_id: int, manager: User, approve: bool) -> Roommate
     group.status = GroupStatus.APPROVED if approve else GroupStatus.REJECTED
     group.decided_at = datetime.now(UTC)
     group.decided_by_id = manager.id
+    if approve:
+        # Phase 5: an approved group gets its Roommate Agreement (Draft until a room is assigned).
+        db.flush()
+        agreement_service.sync_group(db, group, manager)
     db.commit()
     db.refresh(group)
     return _roommate_group_out(_Context(db, set(member_ids)), group, ms.load_profiles(db, member_ids))

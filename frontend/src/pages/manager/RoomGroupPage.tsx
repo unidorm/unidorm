@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "../../components/layout/PageHeader";
 import ApproveDialog from "../../components/manager/ApproveDialog";
+import GroupAgreementCard from "../../components/manager/GroupAgreementCard";
 import GroupCategories from "../../components/manager/GroupCategories";
 import { GROUP_STATUS, groupEditPath, roomName, roomPath } from "../../components/manager/labels";
 import RedFlagList, { RedFlagBadges } from "../../components/manager/RedFlagList";
@@ -116,6 +117,8 @@ export default function RoomGroupPage() {
         </div>
       )}
 
+      <GroupAgreementCard groupId={data.id} groupStatus={data.status} names={names} onChanged={reload} />
+
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Card title="Compatibility by category">
           <GroupCategories overall={data.result.room_score} level={data.result.compatibility_level} categories={data.categories} />
@@ -136,7 +139,7 @@ export default function RoomGroupPage() {
           setData(result);
           setMessage({
             tone: "success",
-            text: `Approved and placed in ${result.room ? roomName(result.room) : "the room"}. The students can now see their room and roommates.`,
+            text: `Approved and placed in ${result.room ? roomName(result.room) : "the room"}. The students can now see their room and roommates, and their roommate agreement was created.`,
           });
         }}
       />

@@ -347,3 +347,133 @@ export interface GroupPreview {
   errors: string[];
   warnings: string[];
 }
+
+// --- Phase 5: Roommate Agreement ---------------------------------------------------------------
+
+export type AgreementStatus = "draft" | "pending_signatures" | "partially_signed" | "fully_signed" | "cancelled";
+/** How a term was made. Generated terms are proposals until every roommate signs. */
+export type TermOrigin = "matched" | "compromise" | "standard" | "edited" | "custom";
+
+export interface TermBasis {
+  code: string;
+  question: string;
+  answers: string[];
+}
+
+export interface AgreementTerm {
+  id: string;
+  label: string;
+  text: string;
+  origin: TermOrigin;
+  needs_discussion: boolean;
+  basis: TermBasis[];
+  custom: boolean;
+  edited_by: string | null;
+  edited_at: string | null;
+}
+
+export interface AgreementSection {
+  id: string;
+  title: string;
+  note: string | null;
+  compatibility_score: number | null;
+  compatibility_level: CompatibilityLevel | null;
+  terms: AgreementTerm[];
+}
+
+export interface AgreementParticipant {
+  id: number;
+  full_name: string;
+  is_you: boolean;
+  signed: boolean;
+  signed_at: string | null;
+  signed_older_version: number | null;
+}
+
+export interface SigningStatus {
+  agreement_id: number;
+  status: AgreementStatus;
+  version: number;
+  required: number;
+  signed: number;
+  all_signed: boolean;
+  can_sign: boolean;
+  participants: AgreementParticipant[];
+  fully_signed_at: string | null;
+}
+
+export interface AgreementVersion {
+  version: number;
+  created_at: string;
+  created_by: string | null;
+  change_summary: string;
+  content_hash: string;
+}
+
+export interface AgreementSignature {
+  student_id: number;
+  full_name: string;
+  agreement_version: number;
+  signed_at: string;
+  content_hash: string;
+  current: boolean;
+}
+
+export interface Agreement {
+  id: number;
+  title: string;
+  group_id: number;
+  room_type: RoomType;
+  group_approved_at: string | null;
+  room: RoomRef | null;
+  status: AgreementStatus;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+  fully_signed_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  content_hash: string;
+  compatibility_score: number | null;
+  compatibility_level: CompatibilityLevel | null;
+  sections: AgreementSection[];
+  signing: SigningStatus;
+  can_edit: boolean;
+  you_signed: boolean;
+  versions: AgreementVersion[];
+  signatures: AgreementSignature[];
+}
+
+export interface StudentAgreement {
+  state: "not_matched" | "single_room" | "available";
+  agreement: Agreement | null;
+}
+
+export interface AgreementUpdate {
+  version: number;
+  sections: { id: string; terms: { id: string | null; label: string; text: string }[] }[];
+}
+
+export interface ManagerAgreement {
+  id: number;
+  group_id: number;
+  room: RoomRef | null;
+  status: AgreementStatus;
+  version: number;
+  required: number;
+  signed: number;
+  members: string[];
+  created_at: string;
+  updated_at: string;
+  fully_signed_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+}
+
+export interface GroupAgreement {
+  group_id: number;
+  group_status: string;
+  agreement: Agreement | null;
+  history: ManagerAgreement[];
+}

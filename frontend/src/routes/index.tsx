@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "../config/routes";
 import PortalLayout from "../layouts/PortalLayout";
+import AgreementDetailPage from "../pages/manager/AgreementDetailPage";
+import AgreementsPage from "../pages/manager/AgreementsPage";
 import DashboardPage from "../pages/manager/DashboardPage";
 import FeedbackPage from "../pages/manager/FeedbackPage";
 import RelocationsPage from "../pages/manager/RelocationsPage";
@@ -17,6 +19,7 @@ import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import NotFoundPage from "../pages/shared/NotFoundPage";
 import AccommodationPage from "../pages/student/AccommodationPage";
+import AgreementPage from "../pages/student/AgreementPage";
 import DocumentsPage from "../pages/student/DocumentsPage";
 import HelpPage from "../pages/student/HelpPage";
 import PaymentsPage from "../pages/student/PaymentsPage";
@@ -47,6 +50,7 @@ export default function AppRoutes() {
           <Route path={ROUTES.student.surveyReview} element={<SurveyReviewPage />} />
           <Route path={ROUTES.student.matchingResults} element={<MatchingResultsPage />} />
           <Route path={ROUTES.student.documents} element={<DocumentsPage />} />
+          <Route path={ROUTES.student.agreement} element={<AgreementPage />} />
           <Route path={ROUTES.student.payments} element={<PaymentsPage />} />
           <Route path={ROUTES.student.help} element={<HelpPage />} />
         </Route>
@@ -64,6 +68,8 @@ export default function AppRoutes() {
           <Route path={ROUTES.manager.compatibility} element={<CompatibilityPage />} />
           <Route path={ROUTES.manager.compare} element={<ComparePage />} />
           <Route path={ROUTES.manager.dashboard} element={<DashboardPage />} />
+          <Route path={ROUTES.manager.agreements} element={<AgreementsPage />} />
+          <Route path={ROUTES.manager.agreementDetail} element={<AgreementDetailPage />} />
           <Route path={ROUTES.manager.feedback} element={<FeedbackPage />} />
           <Route path={ROUTES.manager.relocations} element={<RelocationsPage />} />
         </Route>

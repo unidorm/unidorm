@@ -1,4 +1,11 @@
 import type {
+  Agreement,
+  AgreementStatus,
+  AgreementUpdate,
+  GroupAgreement,
+  ManagerAgreement,
+  SigningStatus,
+  StudentAgreement,
   AnswerMap,
   GroupPreview,
   GroupRedFlag,
@@ -45,6 +52,14 @@ export const api = {
       apiRequest<RoomPreference>("/api/student/room-preference", { method: "PUT", body: { room_type: roomType } }),
     /** Phase 3: the student's approved room and compatibility with each roommate. */
     matching: (signal?: AbortSignal) => apiRequest<StudentMatching>("/api/student/matching", { signal }),
+    /** Phase 5: the signed-in student's roommate agreement. The student is always the signed-in user. */
+    agreement: (signal?: AbortSignal) => apiRequest<StudentAgreement>("/api/student/agreement", { signal }),
+    agreementById: (agreementId: number, signal?: AbortSignal) =>
+      apiRequest<Agreement>(`/api/student/agreements/${agreementId}`, { signal }),
+    agreementStatus: (signal?: AbortSignal) => apiRequest<SigningStatus>("/api/student/agreement/status", { signal }),
+    saveAgreement: (data: AgreementUpdate) => apiRequest<Agreement>("/api/student/agreement", { method: "PUT", body: data }),
+    signAgreement: (version: number, confirmed: boolean) =>
+      apiRequest<Agreement>("/api/student/agreement/sign", { method: "POST", body: { version, confirmed } }),
   },
   /** Phase 3, Housing Office only. All scores are calculated by the backend. */
   matching: {
@@ -77,7 +92,7 @@ export const api = {
       apiRequest<ManagerGroup[]>(`/api/manager/groups${status ? `?status=${status}` : ""}`, { signal }),
     redFlags: (filters: { status?: GroupStatus; severity?: Severity } = {}, signal?: AbortSignal) => {
       const params = new URLSearchParams(
-        Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
+        Object.entries(filters).filter((entry): entry is [string, GroupStatus | Severity] => Boolean(entry[1])),
       ).toString();
       return apiRequest<GroupRedFlag[]>(`/api/manager/red-flags${params ? `?${params}` : ""}`, { signal });
     },
@@ -97,6 +112,17 @@ export const api = {
       }),
     approve: (groupId: number, roomId: number) =>
       apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}/approve`, { method: "POST", body: { room_id: roomId } }),
+    /** Phase 5: roommate agreements and their signing progress. */
+    agreements: (status?: AgreementStatus, signal?: AbortSignal) =>
+      apiRequest<ManagerAgreement[]>(`/api/manager/agreements${status ? `?status=${status}` : ""}`, { signal }),
+    agreement: (agreementId: number, signal?: AbortSignal) =>
+      apiRequest<Agreement>(`/api/manager/agreements/${agreementId}`, { signal }),
+    groupAgreement: (groupId: number, signal?: AbortSignal) =>
+      apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/agreement`, { signal }),
+    createAgreement: (groupId: number) =>
+      apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/agreement`, { method: "POST" }),
+    revokeGroup: (groupId: number) =>
+      apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/revoke`, { method: "POST" }),
     assignRoom: (groupId: number, roomId: number) =>
       apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}/assign-room`, {
         method: "POST",

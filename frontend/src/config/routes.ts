@@ -14,6 +14,8 @@ export const ROUTES = {
     surveyReview: "/student/roommate-matching/review",
     matchingResults: "/student/roommate-matching/results",
     documents: "/student/documents",
+    // Phase 5. Under documents, so the sidebar keeps "Documents" highlighted.
+    agreement: "/student/documents/roommate-agreement",
     payments: "/student/payments",
     help: "/student/help",
   },
@@ -30,6 +32,9 @@ export const ROUTES = {
     students: "/manager/students",
     compatibility: "/manager/compatibility",
     dashboard: "/manager/dashboard",
+    // Phase 5
+    agreements: "/manager/agreements",
+    agreementDetail: "/manager/agreements/:agreementId",
     feedback: "/manager/feedback",
     relocations: "/manager/relocations",
   },
