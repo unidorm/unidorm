@@ -7,13 +7,19 @@ import { ROUTES } from "../../config/routes";
 import { useAuth } from "../../context/AuthContext";
 import { errorMessage } from "../../services/apiClient";
 
+/** Same as ALLOWED_EMAIL_DOMAINS on the backend (default kbtu.kz). */
+const UNIVERSITY_DOMAIN = "kbtu.kz";
+
 type Field = "fullName" | "email" | "password" | "confirm";
 
 /** Same rules as the backend (app/schemas/auth.py), checked here first for quick feedback. */
 function validate(values: Record<Field, string>): Partial<Record<Field, string>> {
   const errors: Partial<Record<Field, string>> = {};
   if (values.fullName.trim().split(/\s+/).join(" ").length < 2) errors.fullName = "Enter your full name.";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(values.email.trim())) errors.email = "Enter a valid email address.";
+  const email = values.email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = "Enter a valid email address.";
+  else if (!email.endsWith(`@${UNIVERSITY_DOMAIN}`) && !email.endsWith(`.${UNIVERSITY_DOMAIN}`))
+    errors.email = `Use your KBTU email (@${UNIVERSITY_DOMAIN}).`;
   if (values.password.length < 8) errors.password = "Use at least 8 characters.";
   else if (!/[A-Za-z]/.test(values.password) || !/\d/.test(values.password))
     errors.password = "Use at least one letter and one number.";
@@ -63,8 +69,10 @@ export default function RegisterPage() {
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
         {formError && <FormMessage tone="danger">{formError}</FormMessage>}
         <Input id="register-name" label="Full name" autoComplete="name" placeholder="Aliya Serikova"
+          hint="First name, then last name."
           value={values.fullName} onChange={set("fullName")} error={errors.fullName} />
         <Input id="register-email" label="Email" type="email" autoComplete="email" placeholder="name@kbtu.kz"
+          hint="Only KBTU emails (@kbtu.kz) can register."
           value={values.email} onChange={set("email")} error={errors.email} />
         <Input id="register-password" label="Password" type="password" autoComplete="new-password"
           hint="At least 8 characters, with a letter and a number." value={values.password}

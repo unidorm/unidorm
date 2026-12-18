@@ -82,6 +82,31 @@ def test_register_validation_and_duplicates(client):
     assert bad_email.status_code == 422
 
 
+def test_only_university_emails_can_register(client):
+    gmail = client.post("/api/auth/register", json={"full_name": "Dana B", "email": "dana@gmail.com", "password": PASSWORD})
+    assert gmail.status_code == 422
+    assert gmail.json()["detail"] == "Use your university email (@kbtu.kz)."
+    lookalike = client.post(
+        "/api/auth/register", json={"full_name": "Dana B", "email": "dana@notkbtu.kz", "password": PASSWORD}
+    )
+    assert lookalike.status_code == 422
+    for email in ("dana@KBTU.kz", "aru@stud.kbtu.kz"):  # case-insensitive, subdomains allowed
+        response = client.post("/api/auth/register", json={"full_name": "Dana B", "email": email, "password": PASSWORD})
+        assert response.status_code == 201, response.text
+
+
+def test_existing_accounts_with_other_emails_can_still_sign_in(client):
+    from app.core.security import hash_password
+    from app.db.session import SessionLocal
+    from app.models.user import User, UserRole
+
+    with SessionLocal() as db:
+        db.add(User(email="old@gmail.com", full_name="Old Student", role=UserRole.STUDENT, password_hash=hash_password(PASSWORD)))
+        db.commit()
+    response = client.post("/api/auth/login", json={"email": "old@gmail.com", "password": PASSWORD})
+    assert response.status_code == 200
+
+
 def test_wrong_password_and_missing_token(client):
     register(client)
     wrong = client.post("/api/auth/login", json={"email": "aliya@kbtu.kz", "password": "wrong-pass1"})

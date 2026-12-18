@@ -27,8 +27,20 @@ def _start_session(db: Session, user: User) -> AuthResponse:
     return AuthResponse(token=token, expires_at=expires_at, user=UserOut.model_validate(user))
 
 
+def _check_email_domain(email: str) -> None:
+    """Only university emails can register (ALLOWED_EMAIL_DOMAINS, default kbtu.kz)."""
+    domains = get_settings().allowed_email_domains_list
+    if not domains:
+        return
+    domain = email.rsplit("@", 1)[-1]
+    if not any(domain == allowed or domain.endswith("." + allowed) for allowed in domains):
+        shown = " or ".join(f"@{d}" for d in domains)
+        raise HTTPException(status_code=422, detail=f"Use your university email ({shown}).")
+
+
 def register_student(db: Session, data: RegisterRequest) -> AuthResponse:
     """Public registration creates student accounts only. Housing managers are added by the Housing Office."""
+    _check_email_domain(data.email)
     existing = db.scalar(select(User).where(User.email == data.email))
     if existing is not None and existing.password_hash:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists.")

@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     # How long a login stays valid.
     session_days: int = 7
+    # Students can only register with an email on these domains (comma-separated, subdomains allowed).
+    # Empty = any email. Existing accounts can always sign in.
+    allowed_email_domains: str = "kbtu.kz"
     # Folder with the built React app (frontend/dist). When it exists, FastAPI serves the website too,
     # so the whole site runs as one service on one address (used in production, see docs/DEPLOYMENT.md).
     frontend_dist: str = str(Path(__file__).resolve().parents[3] / "frontend" / "dist")
@@ -35,6 +38,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def allowed_email_domains_list(self) -> list[str]:
+        return [d.strip().lower().lstrip("@") for d in self.allowed_email_domains.split(",") if d.strip()]
 
     @property
     def is_production(self) -> bool:
