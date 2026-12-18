@@ -154,7 +154,7 @@ export default function StudentHomePage() {
           <div className="min-w-0">
             <p className="eyebrow">KBTU student housing · Jastar City</p>
             <h1 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">
-              Сәлем, <Squiggle>{firstName(user.full_name)}</Squiggle>!
+              Salem, <Squiggle>{firstName(user.full_name)}</Squiggle>!
             </h1>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-text/80">
               Here you apply for a room in the Jastar City dormitory, find a roommate with similar habits and sign
