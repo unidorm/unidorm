@@ -11,17 +11,17 @@ _ANNOUNCEMENTS: list[Announcement] = [
         id="pilot-open",
         title="The UniDorm pilot is open",
         body="Register with your KBTU email, choose a room type and, for a shared room, answer the 15-question "
-        "habits survey. It takes about 3 minutes.",
+        "habits survey by 20 December 2026, 23:59. It takes about 3 minutes.",
         audience="student",
         period="December 2026",
     ),
     Announcement(
         id="how-rooms-are-decided",
         title="How rooms are decided",
-        body="When registration closes, the matching suggests roommates of the same gender and room type. "
+        body="After the deadline (20 December, 23:59), the matching suggests roommates of the same gender and room type. "
         "The Housing Office checks every group and makes the final decision. Come back to see your room.",
         audience="student",
-        period="After registration closes",
+        period="From 21 December 2026",
     ),
     Announcement(
         id="pilot",
@@ -42,9 +42,9 @@ _ANNOUNCEMENTS: list[Announcement] = [
 ]
 
 _KEY_DATES: list[KeyDate] = [
-    KeyDate(id="register", when="Now", title="Register and answer the survey",
+    KeyDate(id="register", when="Until 20 Dec 2026, 23:59", title="Register and answer the survey",
             note="Choose a room type; shared rooms need the habits survey."),
-    KeyDate(id="matching", when="After registration closes", title="Matching and manager review",
+    KeyDate(id="matching", when="From 21 Dec 2026", title="Matching and manager review",
             note="Roommates are suggested by the algorithm and approved by the Housing Office."),
     KeyDate(id="move-in", when="After approval", title="Room and agreement",
             note="See your room and roommates, then sign the roommate agreement together."),

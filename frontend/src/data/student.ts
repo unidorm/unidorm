@@ -63,7 +63,7 @@ export const documents: DocumentItem[] = [
 ];
 
 /** Shown on the Help page. Put the pilot team's email or Telegram here, e.g. "unidorm@kbtu.kz, Telegram @unidorm". */
-export const housingContact = "";
+export const housingContact = "Housing Manager, +7 777 777 6767";
 
 /** Short version of the dormitory rules shown on the Documents page; the Housing Office gives the full text. */
 export const dormitoryRules: string[] = [

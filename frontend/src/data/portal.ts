@@ -9,16 +9,16 @@ export const sampleAnnouncements: Announcement[] = [
   {
     "id": "pilot-open",
     "title": "The UniDorm pilot is open",
-    "body": "Register with your KBTU email, choose a room type and, for a shared room, answer the 15-question habits survey. It takes about 3 minutes.",
+    "body": "Register with your KBTU email, choose a room type and, for a shared room, answer the 15-question habits survey by 20 December 2026, 23:59. It takes about 3 minutes.",
     "audience": "student",
     "period": "December 2026"
   },
   {
     "id": "how-rooms-are-decided",
     "title": "How rooms are decided",
-    "body": "When registration closes, the matching suggests roommates of the same gender and room type. The Housing Office checks every group and makes the final decision. Come back to see your room.",
+    "body": "After the deadline (20 December, 23:59), the matching suggests roommates of the same gender and room type. The Housing Office checks every group and makes the final decision. Come back to see your room.",
     "audience": "student",
-    "period": "After registration closes"
+    "period": "From 21 December 2026"
   },
   {
     "id": "pilot",
@@ -39,13 +39,13 @@ export const sampleAnnouncements: Announcement[] = [
 export const sampleKeyDates: KeyDate[] = [
   {
     "id": "register",
-    "when": "Now",
+    "when": "Until 20 Dec 2026, 23:59",
     "title": "Register and answer the survey",
     "note": "Choose a room type; shared rooms need the habits survey."
   },
   {
     "id": "matching",
-    "when": "After registration closes",
+    "when": "From 21 Dec 2026",
     "title": "Matching and manager review",
     "note": "Roommates are suggested by the algorithm and approved by the Housing Office."
   },
