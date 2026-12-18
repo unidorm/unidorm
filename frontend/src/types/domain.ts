@@ -97,13 +97,6 @@ export interface PendingReview {
   status: StatusLabel;
 }
 
-export interface FeedbackRound {
-  id: string;
-  title: string;
-  timing: string;
-  description: string;
-}
-
 export type Audience = "student" | "housing_manager" | "all";
 
 /** Same shape as the backend `Announcement` schema (GET /api/portal/announcements). */

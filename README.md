@@ -206,6 +206,14 @@ Phase 5 (roommate agreement):
 | GET | `/api/manager/agreements/{id}` | Manager: one agreement, read-only |
 | GET / POST | `/api/manager/groups/{id}/agreement` | Manager: a group's agreement and cancelled ones / create it for an approved group |
 | POST | `/api/manager/groups/{id}/revoke` | Manager: withdraw an approval; the students leave the room, the agreement is cancelled |
+| GET | `/api/student/feedback` | Phase 6: the two feedback rounds, the 5 questions and the student's own answers |
+| POST | `/api/student/feedback/{round}` | `{"ratings": {"overall": 1-5, ...}, "comment": "..."}`: answer an open round once (placed students only) |
+| GET / POST | `/api/student/relocations` | The student's relocation requests / `{"reason", "details", "preferred"}`: ask to move (one pending at a time) |
+| POST | `/api/student/relocations/{id}/cancel` | Cancel the student's own pending request |
+| GET | `/api/manager/feedback` | Manager: each round with answer count, averages and anonymous comments |
+| POST | `/api/manager/feedback/{round}/open` / `close` | Manager: open or close a round |
+| GET | `/api/manager/relocations?status=` | Manager: relocation requests with student, room when asked and room now |
+| POST | `/api/manager/relocations/{id}/decision` | `{"decision": "approved" or "rejected", "comment"}` (comment required to reject) |
 
 Red flags are the Phase 3 scoring rules that score below 60% for a pair (high severity below 30%), shown with both
 students' answers to the questions of that rule (`backend/app/services/red_flags.py`). A student can only have one
@@ -243,6 +251,7 @@ $env:TEST_DATABASE_URL="postgresql+psycopg://unidorm_user:PASSWORD@localhost:543
 - [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)
 - [docs/PHASE5_ROOMMATE_AGREEMENT.md](docs/PHASE5_ROOMMATE_AGREEMENT.md): agreement workflow, versioning and signatures
 - [docs/MATCHING_ALGORITHM.md](docs/MATCHING_ALGORITHM.md): the scoring rules, formulas and examples
+- [docs/PHASE6_FEEDBACK_RELOCATION.md](docs/PHASE6_FEEDBACK_RELOCATION.md): feedback surveys and relocation requests
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the live site on Render + Neon, environment variables, analytics
 
 ## Security

@@ -34,7 +34,10 @@ The team now delivers this plan in three course phases:
 - **Phase 5 – Roommate Agreement (done):** agreement generated on approval from the questionnaire answers,
   editing with versions, independent signatures with confirmation, Fully Signed only on the same latest version,
   manager status view and withdrawing an approval.
-- **Next:** feedback surveys, relocations.
+- **Phase 6 – Feedback & Relocation (done):** two anonymous feedback rounds (after move-in, end of semester)
+  opened and closed by the manager, with averages and comments; relocation requests from placed students,
+  approved or rejected by the manager with a comment (see PHASE6_FEEDBACK_RELOCATION.md).
+- **Deployment (done):** one Docker service on Render with Neon PostgreSQL and Google Analytics (see DEPLOYMENT.md).
 
 ## Main modules
 
@@ -54,9 +57,6 @@ The team now delivers this plan in three course phases:
 ## Postponed (marked LATER in the prototype)
 
 - Payments
-- Manager dashboard (statistics)
-- Feedback surveys (two weeks after move-in and end of semester)
-- Relocation requests
 - Help section
 - Real KBTU / WSP sign-in integration (prototype is interface concept only)
 - Notifications ("We will notify you in UniDorm")

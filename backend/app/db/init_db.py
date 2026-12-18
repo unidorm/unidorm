@@ -5,7 +5,8 @@ Run from the backend/ folder:  python -m app.db.init_db
 Safe to run again: missing tables are created (Phase 3 adds matching_runs, roommate_groups and
 roommate_group_members; Phase 4 adds rooms and room_assignments
 and three columns on roommate_groups; Phase 5 adds roommate_agreements, agreement_participants,
-agreement_versions and agreement_signatures), the Phase 2 columns are added to an existing
+agreement_versions and agreement_signatures; Phase 6 adds feedback_rounds, feedback_responses and
+relocation_requests and creates the two feedback rounds, closed), the Phase 2 columns are added to an existing
 `users` table (Stage 1 databases), and the questionnaire is inserted or updated.
 Migrations with Alembic replace this script when the schema starts changing often.
 """
@@ -16,6 +17,7 @@ import app.models  # noqa: F401  (registers the models on Base.metadata)
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.db.survey_seed import seed_survey
+from app.services.feedback import seed_feedback_rounds
 from app.models.matching import GroupStatus, RoommateGroup
 from app.models.user import ROOM_TYPE_ENUM
 
@@ -64,6 +66,7 @@ def init_db() -> list[str]:
     with SessionLocal() as db:
         seed_survey(db)
         backfill_agreements(db)
+        seed_feedback_rounds(db)
     return sorted(inspect(engine).get_table_names())
 
 

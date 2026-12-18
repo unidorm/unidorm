@@ -477,3 +477,90 @@ export interface GroupAgreement {
   agreement: Agreement | null;
   history: ManagerAgreement[];
 }
+
+// --- Phase 6: Feedback surveys and relocation requests -------------------------------------------
+
+export type FeedbackRatingId = "overall" | "roommates" | "cleanliness" | "quiet" | "matching";
+export type FeedbackRatings = Record<FeedbackRatingId, number>;
+
+export interface FeedbackQuestion {
+  id: FeedbackRatingId;
+  text: string;
+}
+
+export interface StudentFeedbackRound {
+  key: string;
+  title: string;
+  timing: string;
+  is_open: boolean;
+  submitted_at: string | null;
+  ratings: FeedbackRatings | null;
+  comment: string | null;
+}
+
+export interface StudentFeedback {
+  /** Only students who live in a room can answer. */
+  placed: boolean;
+  room: RoomRef | null;
+  questions: FeedbackQuestion[];
+  rounds: StudentFeedbackRound[];
+}
+
+export interface ManagerFeedbackRound {
+  key: string;
+  title: string;
+  timing: string;
+  is_open: boolean;
+  opened_at: string | null;
+  closed_at: string | null;
+  responses: number;
+  placed_students: number;
+  averages: Array<{ id: FeedbackRatingId; text: string; average: number | null }>;
+  /** Anonymous: no names, no rooms. */
+  comments: Array<{ text: string; submitted_at: string }>;
+}
+
+export type RelocationStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type RelocationReason =
+  | "roommate_conflict"
+  | "noise"
+  | "cleanliness"
+  | "schedule"
+  | "health"
+  | "room_condition"
+  | "other";
+
+export interface Relocation {
+  id: number;
+  reason: RelocationReason;
+  reason_label: string;
+  details: string;
+  preferred: string | null;
+  status: RelocationStatus;
+  room: RoomRef | null;
+  manager_comment: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface StudentRelocations {
+  placed: boolean;
+  room: RoomRef | null;
+  can_request: boolean;
+  requests: Relocation[];
+}
+
+export interface RelocationInput {
+  reason: RelocationReason;
+  details: string;
+  preferred: string | null;
+}
+
+export interface ManagerRelocation extends Relocation {
+  student_id: number;
+  student_name: string;
+  student_email: string;
+  group_id: number | null;
+  current_room: RoomRef | null;
+  decided_by: string | null;
+}

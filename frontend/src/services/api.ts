@@ -32,6 +32,13 @@ import type {
   SurveyResponse,
   SurveyStructure,
   User,
+  FeedbackRatings,
+  ManagerFeedbackRound,
+  ManagerRelocation,
+  RelocationInput,
+  RelocationStatus,
+  StudentFeedback,
+  StudentRelocations,
 } from "../types/api";
 import { apiRequest } from "./apiClient";
 
@@ -60,6 +67,18 @@ export const api = {
     saveAgreement: (data: AgreementUpdate) => apiRequest<Agreement>("/api/student/agreement", { method: "PUT", body: data }),
     signAgreement: (version: number, confirmed: boolean) =>
       apiRequest<Agreement>("/api/student/agreement/sign", { method: "POST", body: { version, confirmed } }),
+    /** Phase 6: feedback surveys and relocation requests (only for students who live in a room). */
+    feedback: (signal?: AbortSignal) => apiRequest<StudentFeedback>("/api/student/feedback", { signal }),
+    answerFeedback: (roundKey: string, ratings: FeedbackRatings, comment: string) =>
+      apiRequest<StudentFeedback>(`/api/student/feedback/${encodeURIComponent(roundKey)}`, {
+        method: "POST",
+        body: { ratings, comment: comment || null },
+      }),
+    relocations: (signal?: AbortSignal) => apiRequest<StudentRelocations>("/api/student/relocations", { signal }),
+    requestRelocation: (data: RelocationInput) =>
+      apiRequest<StudentRelocations>("/api/student/relocations", { method: "POST", body: data }),
+    cancelRelocation: (requestId: number) =>
+      apiRequest<StudentRelocations>(`/api/student/relocations/${requestId}/cancel`, { method: "POST" }),
   },
   /** Phase 3, Housing Office only. All scores are calculated by the backend. */
   matching: {
@@ -123,6 +142,20 @@ export const api = {
       apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/agreement`, { method: "POST" }),
     revokeGroup: (groupId: number) =>
       apiRequest<GroupAgreement>(`/api/manager/groups/${groupId}/revoke`, { method: "POST" }),
+    /** Phase 6: feedback results (anonymous) and relocation requests. */
+    feedback: (signal?: AbortSignal) => apiRequest<ManagerFeedbackRound[]>("/api/manager/feedback", { signal }),
+    setFeedbackOpen: (roundKey: string, open: boolean) =>
+      apiRequest<ManagerFeedbackRound[]>(
+        `/api/manager/feedback/${encodeURIComponent(roundKey)}/${open ? "open" : "close"}`,
+        { method: "POST" },
+      ),
+    relocations: (status?: RelocationStatus, signal?: AbortSignal) =>
+      apiRequest<ManagerRelocation[]>(`/api/manager/relocations${status ? `?status=${status}` : ""}`, { signal }),
+    decideRelocation: (requestId: number, decision: "approved" | "rejected", comment: string) =>
+      apiRequest<ManagerRelocation>(`/api/manager/relocations/${requestId}/decision`, {
+        method: "POST",
+        body: { decision, comment: comment || null },
+      }),
     assignRoom: (groupId: number, roomId: number) =>
       apiRequest<ManagerGroupDetail>(`/api/manager/groups/${groupId}/assign-room`, {
         method: "POST",

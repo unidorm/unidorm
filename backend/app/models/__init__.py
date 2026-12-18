@@ -8,6 +8,8 @@ from app.models.agreement import (
 )
 from app.models.auth_session import AuthSession
 from app.models.matching import GroupStatus, MatchingRun, RoommateGroup, RoommateGroupMember
+from app.models.feedback import FeedbackResponse, FeedbackRound
+from app.models.relocation import RelocationRequest
 from app.models.room import Room, RoomAssignment
 from app.models.survey import (
     AnswerType,
@@ -28,10 +30,13 @@ __all__ = [
     "RoommateAgreement",
     "AnswerType",
     "AuthSession",
+    "FeedbackResponse",
+    "FeedbackRound",
     "GroupStatus",
     "MatchingRun",
     "RoommateGroup",
     "RoommateGroupMember",
+    "RelocationRequest",
     "ResponseStatus",
     "Room",
     "RoomAssignment",

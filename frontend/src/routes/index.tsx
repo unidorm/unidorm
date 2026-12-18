@@ -22,6 +22,7 @@ import AccommodationPage from "../pages/student/AccommodationPage";
 import AgreementPage from "../pages/student/AgreementPage";
 import DocumentsPage from "../pages/student/DocumentsPage";
 import HelpPage from "../pages/student/HelpPage";
+import MyRoomPage from "../pages/student/MyRoomPage";
 import PaymentsPage from "../pages/student/PaymentsPage";
 import RoommateMatchingPage from "../pages/student/RoommateMatchingPage";
 import MatchingResultsPage from "../pages/student/MatchingResultsPage";
@@ -53,6 +54,7 @@ export default function AppRoutes() {
           <Route path={ROUTES.student.agreement} element={<AgreementPage />} />
           <Route path={ROUTES.student.payments} element={<PaymentsPage />} />
           <Route path={ROUTES.student.help} element={<HelpPage />} />
+          <Route path={ROUTES.student.myRoom} element={<MyRoomPage />} />
         </Route>
       </Route>
 

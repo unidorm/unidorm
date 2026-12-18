@@ -16,6 +16,8 @@ export const ROUTES = {
     documents: "/student/documents",
     // Phase 5. Under documents, so the sidebar keeps "Documents" highlighted.
     agreement: "/student/documents/roommate-agreement",
+    // Phase 6: feedback surveys and relocation requests.
+    myRoom: "/student/my-room",
     payments: "/student/payments",
     help: "/student/help",
   },
