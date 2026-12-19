@@ -170,11 +170,11 @@ def test_rooms_are_brought_to_the_pilot_layout_without_touching_approved_rooms(c
 
     with SessionLocal() as db:
         changes = fit_room_layout(db)
-    # Three empty quads become doubles; no empty room is left, so a fifth triple is added.
-    assert len(changes) == 4 and changes[-1] == "Block A 305: new room, 3 places"
+    # The three empty quads change type; the missing rooms are added next to rooms of the same type.
+    assert len(changes) == 7 and "Block A 305: new room, 3 places" in changes
     rooms = client.get("/api/manager/rooms", headers=headers).json()
     counts = {c: sum(1 for r in rooms if r["capacity"] == c) for c in ROOM_LAYOUT}
-    assert counts == ROOM_LAYOUT == {1: 2, 2: 9, 3: 5, 4: 1}
+    assert counts == ROOM_LAYOUT == {1: 5, 2: 9, 3: 5, 4: 1}
     assert next(r for r in rooms if r["id"] == held)["capacity"] == 4
     assert next(r for r in rooms if r["number"] == "305")["floor"] == 3
 

@@ -61,8 +61,8 @@ def backfill_agreements(db) -> int:
 
 
 # The rooms the Housing Office uses in the pilot: places per room -> number of rooms.
-ROOM_LAYOUT = {1: 2, 2: 9, 3: 5, 4: 1}
-ROOM_LAYOUT_STEP = "room_layout_2026_12_19_v2"  # a new name makes a changed layout apply once more
+ROOM_LAYOUT = {1: 5, 2: 9, 3: 5, 4: 1}
+ROOM_LAYOUT_STEP = "room_layout_2026_12_19_v3"  # a new name makes a changed layout apply once more
 
 
 def fit_room_layout(db) -> list[str]:
