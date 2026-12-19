@@ -93,6 +93,7 @@ Wrong or duplicate student accounts are deleted from the terminal only (there is
 ```bash
 python -m app.db.students --list                   # all students: id, email, name, status
 python -m app.db.students --delete name@kbtu.kz    # asks to confirm; refused while in an approved group
+python -m app.db.students --rename name@kbtu.kz "Aliya Serikova"   # fix a name, e.g. a missing last name
 ```
 
 The 15 questions come from the Week 3 F1 deliverable and live in `backend/app/db/survey_seed.py`.

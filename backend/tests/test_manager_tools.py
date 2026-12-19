@@ -49,6 +49,12 @@ def test_wrong_student_account_is_deleted_from_the_terminal(client):
     headers = manager(client)
     group = client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=headers).json()
 
+    # A name is fixed from the terminal too.
+    assert cli.rename("aliya.serikova@kbtu.kz", "  Aliya   Serikova-Nur ") == 0
+    assert client.get("/api/auth/me", headers=a_headers).json()["full_name"] == "Aliya Serikova-Nur"
+    assert cli.rename("aliya.serikova@kbtu.kz", " ") == 1
+    assert cli.rename("nobody@kbtu.kz", "Some Name") == 1
+
     # There is no delete on the website.
     assert client.delete(f"/api/manager/students/{b}", headers=headers).status_code == 405
     assert cli.delete(["nobody@kbtu.kz"], yes=True) == 1
