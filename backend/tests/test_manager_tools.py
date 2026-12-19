@@ -114,3 +114,34 @@ def test_manager_changes_room_type_until_the_student_is_grouped(client):
     client.post("/api/matching/runs", headers=headers)
     locked = client.put(f"/api/manager/students/{a}/room-type", json={"room_type": "triple"}, headers=headers)
     assert locked.status_code == 409
+
+
+def test_empty_rooms_are_changed_from_the_terminal_but_used_rooms_stay(client, capsys):
+    from app.db import rooms as cli
+
+    a, _ = student(client, "Aliya Serikova", letters=QUIET)
+    b, _ = student(client, "Dana Bekova", letters=QUIET_2)
+    headers = manager(client)
+    group = client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=headers).json()
+    used = room(client, headers, "201", capacity=2)
+    assert client.post(f"/api/manager/groups/{group['id']}/approve", json={"room_id": used}, headers=headers).status_code == 200
+    empty = room(client, headers, "202", capacity=4)
+    spare = room(client, headers, "203", capacity=4)
+
+    # The room of an approved pair is never changed or removed.
+    assert cli.set_capacity(used, 2) == 1
+    assert cli.delete([used]) == 1
+    # Empty rooms are.
+    assert cli.set_capacity(empty, 2) == 0
+    assert cli.delete([spare]) == 0
+    assert cli.set_capacity(999, 2) == 1
+
+    rooms = {r["id"]: r for r in client.get("/api/manager/rooms", headers=headers).json()}
+    assert set(rooms) == {used, empty}
+    assert rooms[used]["capacity"] == 2 and rooms[empty]["capacity"] == 2
+
+    capsys.readouterr()
+    cli.list_rooms()
+    out = capsys.readouterr().out
+    assert "2 rooms" in out and "locked" in out and "EMPTY" in out
+    assert "double  have   2   need   1   (2 female)" in out
