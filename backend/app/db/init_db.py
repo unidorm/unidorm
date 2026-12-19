@@ -61,15 +61,17 @@ def backfill_agreements(db) -> int:
 
 
 # The rooms the Housing Office uses in the pilot: places per room -> number of rooms.
-ROOM_LAYOUT = {1: 2, 2: 8, 3: 4, 4: 2}
+ROOM_LAYOUT = {1: 2, 2: 9, 3: 5, 4: 1}
+ROOM_LAYOUT_STEP = "room_layout_2026_12_19_v2"  # a new name makes a changed layout apply once more
 
 
 def fit_room_layout(db) -> list[str]:
-    """Brings the room list to ROOM_LAYOUT by changing the type of empty rooms (one-time, safe to repeat).
+    """Brings the room list to ROOM_LAYOUT once, on start (safe to repeat).
 
-    A room where someone lives or that an approved group holds is never changed. Rooms of a type with
-    too many rooms are changed into a type with too few, highest room number first. Once the layout is
-    reached it is remembered, so rooms added later on the Rooms page are left alone.
+    A room where someone lives or that an approved group holds is never changed. Empty rooms of a type
+    with too many rooms change into a type with too few, highest room number first; if no empty room is
+    left, a new room is added next to the rooms of that type. Once the layout is reached it is remembered,
+    so rooms added or changed later on the website are left alone.
     """
     from collections import Counter
 
@@ -77,32 +79,48 @@ def fit_room_layout(db) -> list[str]:
 
     from app.models.room import Room, RoomAssignment
 
-    if db.execute(text("SELECT 1 FROM app_steps WHERE name = 'room_layout_2026_12_19'")).first():
+    if db.execute(text("SELECT 1 FROM app_steps WHERE name = :name"), {"name": ROOM_LAYOUT_STEP}).first():
         return []
-    rooms = db.scalars(select(Room)).all()
+    rooms = list(db.scalars(select(Room)).all())
     if not rooms:
         return []  # a new database: python -m app.db.rooms_seed creates this layout
     used = set(db.scalars(select(RoomAssignment.room_id))) | set(
         db.scalars(select(RoommateGroup.room_id).where(RoommateGroup.room_id.is_not(None)))
     )
+
+    def number(room: Room) -> int:
+        return int(room.number) if room.number.isdigit() else 0
+
     have = Counter(room.capacity for room in rooms)
     changes = []
     for capacity, wanted in ROOM_LAYOUT.items():
         while have[capacity] < wanted:
             spare = sorted(
                 (r for r in rooms if r.id not in used and have[r.capacity] > ROOM_LAYOUT.get(r.capacity, 0)),
-                key=lambda r: (r.building, int(r.number) if r.number.isdigit() else 0),
+                key=lambda r: (r.building, number(r)),
                 reverse=True,
             )
-            if not spare:
-                break
-            room = spare[0]
-            changes.append(f"{room.building} {room.number}: {room.capacity} -> {capacity} places")
-            have[room.capacity] -= 1
+            if spare:
+                room = spare[0]
+                changes.append(f"{room.building} {room.number}: {room.capacity} -> {capacity} places")
+                have[room.capacity] -= 1
+                room.capacity = capacity
+            else:
+                # Next free number on the floor where this type of room already is.
+                like = max((r for r in rooms if r.capacity == capacity), key=lambda r: (r.building, number(r)), default=None)
+                building = like.building if like else max(r.building for r in rooms)
+                floor = like.floor if like else None
+                taken = {r.number for r in rooms if r.building == building}
+                new_number = (number(like) if like else 100) + 1
+                while str(new_number) in taken:
+                    new_number += 1
+                room = Room(building=building, number=str(new_number), floor=floor, capacity=capacity)
+                db.add(room)
+                rooms.append(room)
+                changes.append(f"{building} {new_number}: new room, {capacity} places")
             have[capacity] += 1
-            room.capacity = capacity
     if all(have[c] == n for c, n in ROOM_LAYOUT.items()):
-        db.execute(text("INSERT INTO app_steps (name) VALUES ('room_layout_2026_12_19')"))
+        db.execute(text("INSERT INTO app_steps (name) VALUES (:name)"), {"name": ROOM_LAYOUT_STEP})
     db.commit()
     return changes
 

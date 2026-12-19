@@ -169,11 +169,14 @@ def test_rooms_are_brought_to_the_pilot_layout_without_touching_approved_rooms(c
     assert client.post(f"/api/manager/groups/{group['id']}/approve", json={"room_id": held}, headers=headers).status_code == 200
 
     with SessionLocal() as db:
-        assert len(fit_room_layout(db)) == 2
+        changes = fit_room_layout(db)
+    # Three empty quads become doubles; no empty room is left, so a fifth triple is added.
+    assert len(changes) == 4 and changes[-1] == "Block A 305: new room, 3 places"
     rooms = client.get("/api/manager/rooms", headers=headers).json()
     counts = {c: sum(1 for r in rooms if r["capacity"] == c) for c in ROOM_LAYOUT}
-    assert counts == ROOM_LAYOUT
+    assert counts == ROOM_LAYOUT == {1: 2, 2: 9, 3: 5, 4: 1}
     assert next(r for r in rooms if r["id"] == held)["capacity"] == 4
+    assert next(r for r in rooms if r["number"] == "305")["floor"] == 3
 
     # Done once: a room added later on the Rooms page stays as it is.
     room(client, headers, "999", capacity=4)

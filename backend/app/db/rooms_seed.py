@@ -18,9 +18,9 @@ from app.models.room import Room
 # building, floor, room numbers, capacity
 DEFAULT_LAYOUT: list[tuple[str, int, range, int]] = [
     ("Jastar City, Block A", 2, range(201, 207), 2),
-    ("Jastar City, Block A", 3, range(301, 305), 3),
-    ("Jastar City, Block B", 2, range(201, 203), 4),
-    ("Jastar City, Block B", 2, range(203, 205), 2),
+    ("Jastar City, Block A", 3, range(301, 306), 3),
+    ("Jastar City, Block B", 2, range(201, 202), 4),
+    ("Jastar City, Block B", 2, range(202, 205), 2),
     ("Jastar City, Block B", 3, range(301, 303), 1),
 ]
 
