@@ -37,8 +37,32 @@ def test_left_over_student_is_placed_with_a_group_made_by_hand(client):
     other = next(x for x in (a, b, c) if x != left)
     mixed = client.post("/api/manager/groups", json={"user_ids": [other, m]}, headers=headers)
     assert mixed.status_code == 409
+    # A refused group changes nothing: the proposed pair is still there.
+    assert {m["id"] for g in client.get("/api/manager/groups?status=proposed", headers=headers).json() for m in g["result"]["members"]} == grouped
     assert client.post("/api/manager/groups", json={"user_ids": [other]}, headers=headers).status_code == 422
     assert client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=c_headers).status_code == 403
+
+
+def test_manager_regroups_students_from_proposed_groups(client):
+    a, _ = student(client, "Aliya Serikova", letters=QUIET)
+    b, _ = student(client, "Dana Bekova", letters=QUIET_2)
+    c, _ = student(client, "Saule Akhmet", letters=QUIET)
+    d, _ = student(client, "Zhanel Nurgali", letters=QUIET_2)
+    headers = manager(client)
+    client.post("/api/matching/runs", headers=headers)
+    proposed = client.get("/api/manager/groups?status=proposed", headers=headers).json()
+    assert len(proposed) == 2
+    first, second = ([m["id"] for m in g["result"]["members"]] for g in proposed)
+
+    # The manager prefers one student from each proposed pair together.
+    response = client.post("/api/manager/groups", json={"user_ids": [first[0], second[0]]}, headers=headers)
+    assert response.status_code == 201, response.text
+    groups = client.get("/api/manager/groups?status=proposed", headers=headers).json()
+    assert [sorted(m["id"] for m in g["result"]["members"]) for g in groups] == [sorted([first[0], second[0]])]
+    # Their old partners are free again and can be put together too.
+    rows = {row["id"]: row for row in client.get("/api/manager/students", headers=headers).json()}
+    assert rows[first[1]]["group"] is None and rows[second[1]]["group"] is None
+    assert client.post("/api/manager/groups", json={"user_ids": [first[1], second[1]]}, headers=headers).status_code == 201
 
 
 def test_wrong_student_account_is_deleted_from_the_terminal(client):

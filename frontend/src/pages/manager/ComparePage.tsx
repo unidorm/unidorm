@@ -56,8 +56,11 @@ export default function ComparePage() {
   const students = overview.data.students;
   const waitingCount = students.filter((student) => student.match_status === "waiting").length;
   const shown = onlyWaiting ? students.filter((student) => student.match_status === "waiting" || selected.includes(student.id)) : students;
-  // Only students without a group can form a new group; the backend checks gender, room type and room size again.
-  const canCreate = selected.length >= 2 && selected.every((id) => students.find((s) => s.id === id)?.match_status === "waiting");
+  // Students in an approved group stay where they are; students from proposed groups move to the new group.
+  // The backend checks gender and the questionnaire again.
+  const chosen = selected.map((id) => students.find((s) => s.id === id)).filter((s) => s !== undefined);
+  const canCreate = selected.length >= 2 && chosen.every((s) => s.match_status !== "approved");
+  const moving = chosen.filter((s) => s.match_status === "proposed").length;
 
   const createGroup = async () => {
     setCreating(true);
@@ -83,7 +86,7 @@ export default function ComparePage() {
       <PageHeader
         eyebrow="Housing Office · Compare students"
         title="Compare students"
-        description="Choose 2 to 4 students to see their pair scores. Students the algorithm left without a group can be put together here with Create group."
+        description="Choose 2 to 4 students to see their pair scores. For special cases, put them together yourself with Create group: the new group is proposed and still needs your approval."
       />
 
       <Card
@@ -114,7 +117,13 @@ export default function ComparePage() {
         )}
         {createError && <FormMessage tone="danger">{createError}</FormMessage>}
         {selected.length >= 2 && !canCreate && (
-          <p className="mb-3 text-xs text-muted">Create group needs students who are not in a group yet.</p>
+          <p className="mb-3 text-xs text-muted">Students in an approved group cannot be moved to a new group.</p>
+        )}
+        {canCreate && moving > 0 && (
+          <p className="mb-3 text-xs text-muted">
+            Create group moves the chosen students out of their proposed groups. A proposed group left with one student
+            is removed.
+          </p>
         )}
         {students.length === 0 ? (
           <p className="text-sm text-muted">No student has submitted the questionnaire yet.</p>
@@ -138,7 +147,7 @@ export default function ComparePage() {
                     <span className="ml-2 text-xs text-muted">
                       {ROOM_TYPE_LABELS[student.room_type]}
                       {student.gender ? ` · ${GENDER_LABELS[student.gender]}` : ""}
-                      {student.match_status === "waiting" ? " · no group" : ""}
+                      {student.match_status === "waiting" ? " · no group" : student.match_status === "approved" ? " · approved" : ""}
                     </span>
                   </button>
                 </li>

@@ -293,15 +293,14 @@ export default function RoomsPage() {
       <Card
         className="mt-8"
         title="Students ready to match"
-        description="Shared-room students with a submitted questionnaire. Tick 2–4 students to compare them yourself."
+        description="Shared-room students with a submitted questionnaire. For special cases, tick 2–4 students to see their compatibility and make a group yourself."
         actions={
           <Button
             size="sm"
-            variant="outline"
             disabled={selected.length < 2}
             onClick={() => navigate(`${ROUTES.manager.compare}?ids=${selected.join(",")}`)}
           >
-            Compare selected ({selected.length})
+            Compare or group selected ({selected.length})
           </Button>
         }
       >

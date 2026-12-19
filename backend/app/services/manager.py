@@ -713,12 +713,46 @@ def remove_single_room(db: Session, user_id: int) -> ManagerStudentOut:
 _ROOM_TYPE_BY_SIZE = {2: RoomType.DOUBLE, 3: RoomType.TRIPLE, 4: RoomType.QUAD}
 
 
+def _take_out_of_proposed_groups(db: Session, user_ids: list[int], manager: User) -> None:
+    """The manager's own choice wins over the algorithm's proposal: the chosen students leave their
+    proposed groups. A group left with fewer than 2 students is removed; a bigger one is scored again.
+    Nothing is saved if the new group is refused (the caller commits only on success)."""
+    chosen = set(user_ids)
+    group_ids = set(
+        db.scalars(
+            select(RoommateGroupMember.group_id)
+            .join(RoommateGroup)
+            .where(RoommateGroupMember.user_id.in_(chosen), RoommateGroup.status == GroupStatus.PROPOSED)
+        )
+    )
+    for group_id in sorted(group_ids):
+        group = _get_group(db, group_id, lock=True)
+        remaining = [member.user_id for member in group.members if member.user_id not in chosen]
+        if len(remaining) < 2:
+            db.delete(group)
+            continue
+        result = ms.score_group(ms.load_profiles(db, remaining), remaining)
+        for member in list(group.members):
+            if member.user_id in chosen:
+                group.members.remove(member)
+        group.room_score = result.room_score
+        group.average_pairs = result.average_pairs
+        group.worst_pair = result.worst_pair
+        group.compatibility_level = result.compatibility_level
+        group.modified_at = datetime.now(UTC)
+        group.modified_by_id = manager.id
+    db.flush()
+
+
 def create_group(db: Session, user_ids: list[int], manager: User) -> ManagerGroupDetailOut:
-    """A proposed group chosen by the manager, for students the matching could not place
-    (for example the third student when only pairs fit). Same checks as changing a group."""
+    """A proposed group chosen by the manager, for special cases: students the matching could not
+    place, or a pairing the manager prefers. Chosen students leave their proposed groups first.
+    Students in approved groups or rooms are refused."""
     room_type = _ROOM_TYPE_BY_SIZE[len(user_ids)]
+    _take_out_of_proposed_groups(db, user_ids, manager)
     errors, _ = _check_members(db, user_ids, None, lock=True)
     if errors:
+        db.rollback()
         raise _conflict(errors[0])
     result = ms.score_group(ms.load_profiles(db, user_ids), user_ids)
     run = db.scalar(select(MatchingRun).order_by(MatchingRun.id.desc()).limit(1))
