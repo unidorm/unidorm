@@ -180,6 +180,9 @@ export const api = {
         body: { room_id: roomId },
       }),
   },
+  /** Whether registration and the questionnaire are still open (public). */
+  applications: (signal?: AbortSignal) =>
+    apiRequest<{ open: boolean; close_at: string | null }>("/api/portal/applications", { signal }),
   survey: {
     structure: (signal?: AbortSignal) => apiRequest<SurveyStructure>("/api/survey", { signal }),
     response: (signal?: AbortSignal) => apiRequest<SurveyResponse>("/api/survey/response", { signal }),

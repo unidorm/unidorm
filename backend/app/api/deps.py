@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_session_token
 from app.db.session import get_db
 from app.models.auth_session import AuthSession
@@ -48,3 +49,14 @@ def require_manager(user: User = Depends(get_current_user)) -> User:
     if user.role != UserRole.HOUSING_MANAGER:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This page is for the Housing Office.")
     return user
+
+
+def require_applications_open() -> None:
+    """Registration, room type and questionnaire close at APPLICATIONS_CLOSE_AT (see app/core/config.py)."""
+    settings = get_settings()
+    if not settings.applications_open:
+        when = settings.applications_close_at.strftime("%d %B %Y, %H:%M")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Applications closed on {when}. Contact the Housing Office if you still need a room.",
+        )

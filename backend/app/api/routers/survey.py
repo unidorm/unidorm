@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_student
+from app.api.deps import require_applications_open, require_student
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.survey import ResponseOut, SaveAnswersIn, SurveyStructure
@@ -22,7 +22,7 @@ def my_response(user: User = Depends(require_student), db: Session = Depends(get
     return survey_service.response_out(db, survey_service.get_response(db, user))
 
 
-@router.put("/response/answers", response_model=ResponseOut)
+@router.put("/response/answers", response_model=ResponseOut, dependencies=[Depends(require_applications_open)])
 def save_answers(
     data: SaveAnswersIn, user: User = Depends(require_student), db: Session = Depends(get_db)
 ) -> ResponseOut:
@@ -30,7 +30,7 @@ def save_answers(
     return survey_service.save_answers(db, user, data)
 
 
-@router.post("/response/submit", response_model=ResponseOut)
+@router.post("/response/submit", response_model=ResponseOut, dependencies=[Depends(require_applications_open)])
 def submit(user: User = Depends(require_student), db: Session = Depends(get_db)) -> ResponseOut:
     """Checks that every required question is answered, then locks the questionnaire."""
     return survey_service.submit(db, user)

@@ -9,6 +9,7 @@ import { useApi } from "../../hooks/useApi";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { usePortalInfo } from "../../hooks/usePortalInfo";
 import { api } from "../../services/api";
+import { formatDeadline } from "../auth/RegisterPage";
 import type { Dashboard } from "../../types/api";
 import { cx } from "../../utils/cx";
 import { ROOM_TYPE_LABELS, SURVEY_STATE, currentStage, firstName, formatDate } from "../../utils/studentProgress";
@@ -127,6 +128,7 @@ export default function StudentHomePage() {
   const flash = location.state as { welcome?: boolean; submitted?: boolean } | null;
   const { data: dashboard, error, loading, reload } = useApi(api.student.dashboard);
   const { announcements, keyDates } = usePortalInfo("student");
+  const applications = useApi(api.applications);
 
   if (loading && !dashboard) return <LoadingState label="Loading your dashboard…" />;
   if (error || !dashboard) return <ErrorState error={error} onRetry={reload} title="Could not load your dashboard" />;
@@ -145,6 +147,16 @@ export default function StudentHomePage() {
       {flash?.welcome && (
         <div className="mb-6">
           <FormMessage tone="success">Your account is ready. Start by choosing a room type.</FormMessage>
+        </div>
+      )}
+
+      {applications.data && !applications.data.open && !dashboard.room && (!dashboard.room_preference.room_type || !["submitted", "not_needed"].includes(dashboard.survey.state)) && (
+        <div className="mb-6">
+          <FormMessage tone="info">
+            Applications closed
+            {applications.data.close_at ? ` on ${formatDeadline(applications.data.close_at)}` : ""}, so the room type
+            and questionnaire can no longer be changed. Contact the Housing Office if you still need a room.
+          </FormMessage>
         </div>
       )}
 

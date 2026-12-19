@@ -26,6 +26,7 @@ Browser ──► Render web service (Dockerfile) ──► Neon PostgreSQL
 | `DATABASE_URL` | Neon connection string (`postgresql://...neon.tech/neondb?sslmode=require...`). Secret: never commit it. |
 | `APP_ENV` | `production` (hides `/docs`) |
 | `ALLOWED_EMAIL_DOMAINS` | Optional. Email domains students can register with; default `kbtu.kz`, empty = any. Existing accounts can always sign in. |
+| `APPLICATIONS_CLOSE_AT` | Optional. When registration, room type and questionnaire close; default `2026-12-19T23:59:00+05:00`. Set another date to move it, or an empty value to keep applications open. Sign-in and everything after matching keep working. |
 | `VITE_GA_ID` | Optional. Google Analytics 4 Measurement ID `G-XXXXXXXXXX`, used at build time for DAU / MAU. |
 
 ## First-time data

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_student
+from app.api.deps import require_applications_open, require_student
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.student import DashboardOut, GenderIn, GenderOut, RoomPreferenceIn, RoomPreferenceOut
@@ -21,7 +21,7 @@ def get_room_preference(user: User = Depends(require_student), db: Session = Dep
     return student_service.room_preference_out(db, user)
 
 
-@router.put("/room-preference", response_model=RoomPreferenceOut)
+@router.put("/room-preference", response_model=RoomPreferenceOut, dependencies=[Depends(require_applications_open)])
 def put_room_preference(
     data: RoomPreferenceIn, user: User = Depends(require_student), db: Session = Depends(get_db)
 ) -> RoomPreferenceOut:

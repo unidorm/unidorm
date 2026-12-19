@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -21,6 +22,10 @@ class Settings(BaseSettings):
     # Students can only register with an email on these domains (comma-separated, subdomains allowed).
     # Empty = any email. Existing accounts can always sign in.
     allowed_email_domains: str = "kbtu.kz"
+    # After this moment nobody can register, choose a room type or send the questionnaire; signing in and
+    # everything after matching keep working. Set APPLICATIONS_CLOSE_AT on Render to move it
+    # (e.g. 2026-12-22T23:59:00+05:00), or to an empty value to keep applications open.
+    applications_close_at: datetime | None = datetime(2026, 12, 19, 23, 59, tzinfo=timezone(timedelta(hours=5)))
     # Folder with the built React app (frontend/dist). When it exists, FastAPI serves the website too,
     # so the whole site runs as one service on one address (used in production, see docs/DEPLOYMENT.md).
     frontend_dist: str = str(Path(__file__).resolve().parents[3] / "frontend" / "dist")
@@ -34,6 +39,15 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix):]
         return value
+
+    @field_validator("applications_close_at", mode="before")
+    @classmethod
+    def _empty_means_open(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @property
+    def applications_open(self) -> bool:
+        return self.applications_close_at is None or datetime.now(timezone.utc) < self.applications_close_at
 
     @property
     def cors_origins_list(self) -> list[str]:

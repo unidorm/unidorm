@@ -7,3 +7,5 @@ import os
 if os.environ.get("TEST_DATABASE_URL"):
     os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://test:test@localhost:5432/unidorm_test")
+# Tests must not depend on today's date: applications stay open unless a test closes them.
+os.environ["APPLICATIONS_CLOSE_AT"] = ""

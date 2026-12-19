@@ -5,6 +5,8 @@ import AuthLayout from "../../components/auth/AuthLayout";
 import { Button, FormMessage, Input } from "../../components/ui";
 import { ROUTES } from "../../config/routes";
 import { useAuth } from "../../context/AuthContext";
+import { useApi } from "../../hooks/useApi";
+import { api } from "../../services/api";
 import { errorMessage } from "../../services/apiClient";
 
 /** Same as ALLOWED_EMAIL_DOMAINS on the backend (default kbtu.kz). */
@@ -36,6 +38,17 @@ function validate(values: Record<Field, string>): Partial<Record<Field, string>>
   return errors;
 }
 
+export function formatDeadline(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Almaty",
+  });
+}
+
 export default function RegisterPage() {
   const { register, status } = useAuth();
   const navigate = useNavigate();
@@ -45,6 +58,7 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   // Set just before a successful registration, so the redirect below carries the welcome message.
   const justRegistered = useRef(false);
+  const applications = useApi(api.applications);
 
   if (status === "signed-in") {
     return <Navigate to={ROUTES.student.home} replace state={justRegistered.current ? { welcome: true } : undefined} />;
@@ -72,6 +86,23 @@ export default function RegisterPage() {
       setSubmitting(false);
     }
   };
+
+  if (applications.data && !applications.data.open) {
+    return (
+      <AuthLayout title="Applications are closed" subtitle="The UniDorm pilot no longer accepts new students.">
+        <div className="flex flex-col gap-5">
+          <FormMessage tone="info">
+            Registration closed
+            {applications.data.close_at ? ` on ${formatDeadline(applications.data.close_at)}` : ""}. If you already
+            have an account, sign in to see your room and roommates.
+          </FormMessage>
+          <Link to={ROUTES.auth.login} className="text-center font-semibold text-accent hover:underline">
+            Sign in
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title="Create your account" subtitle="For KBTU students who apply for a room in Jastar City.">
