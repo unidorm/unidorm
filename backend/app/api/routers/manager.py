@@ -4,7 +4,7 @@ Scores come from the Phase 3 matching algorithm; these endpoints never approve a
 own. A group is only approved, and its students only placed in a room, by an explicit POST from a manager.
 """
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_manager
@@ -143,13 +143,6 @@ def remove_single_room(user_id: int, db: Session = Depends(get_db)) -> ManagerSt
 def create_group(data: MembersIn, manager: User = Depends(require_manager), db: Session = Depends(get_db)) -> ManagerGroupDetailOut:
     """A proposed group of 2-4 students chosen by the manager (for students the matching left over)."""
     return service.create_group(db, data.user_ids, manager)
-
-
-@router.delete("/students/{user_id}", status_code=204)
-def delete_student(user_id: int, db: Session = Depends(get_db)) -> Response:
-    """Deletes a wrong or duplicate student account. Refused while the student is in an approved group."""
-    service.delete_student(db, user_id)
-    return Response(status_code=204)
 
 
 @router.put("/students/{user_id}/room-type", response_model=ManagerStudentOut)

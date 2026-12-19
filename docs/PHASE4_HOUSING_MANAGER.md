@@ -89,7 +89,7 @@ assignment without a roommate group (`room_assignments.group_id` is empty), and 
 Found while walking through the whole pilot, from registration to the room:
 
 - **Create group** (Room groups → Compare students): students the algorithm left without a group can be put together by hand (2–4 students, same gender). The room type follows the group size. The group is only *proposed*: the manager still approves it and picks a room. Approve it before running matching again, because a new run replaces proposed groups.
-- **Delete** (Students): removes a wrong or duplicate student account with all its answers. A proposed group with that student is removed too. Refused while the student is in an approved group.
+- **Deleting a wrong account** (terminal only, not on the website): `python -m app.db.students --list`, then `python -m app.db.students --delete name@kbtu.kz`. All the student's answers go too; a proposed group with that student is removed. Refused while the student is in an approved group.
 - **Room type** (Students): changes a student's room type while they are not in a group or a room.
 - **Documents page**: the application row shows the real step or the room; the dormitory rules open in a dialog (short version in `frontend/src/data/student.ts`).
 - **Register page**: separate First name and Last name fields, and a line about which data is kept and why. **Help page**: put the team's contact in `housingContact` in `frontend/src/data/student.ts`.

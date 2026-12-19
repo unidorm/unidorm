@@ -155,10 +155,9 @@ export const api = {
       apiRequest<ManagerStudent>(`/api/manager/students/${userId}/single-room`, { method: "POST", body: { room_id: roomId } }),
     removeSingleRoom: (userId: number) =>
       apiRequest<ManagerStudent>(`/api/manager/students/${userId}/single-room`, { method: "DELETE" }),
-    /** Manager tools: a group made by hand, a wrong account deleted, a new room type. */
+    /** Manager tools: a group made by hand, a new room type. */
     createGroup: (userIds: number[]) =>
       apiRequest<ManagerGroupDetail>("/api/manager/groups", { method: "POST", body: { user_ids: userIds } }),
-    deleteStudent: (userId: number) => apiRequest<void>(`/api/manager/students/${userId}`, { method: "DELETE" }),
     changeRoomType: (userId: number, roomType: RoomType) =>
       apiRequest<ManagerStudent>(`/api/manager/students/${userId}/room-type`, { method: "PUT", body: { room_type: roomType } }),
     /** Phase 6: feedback results (anonymous) and relocation requests. */

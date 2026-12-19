@@ -36,7 +36,6 @@ export default function StudentsPage() {
   const [removing, setRemoving] = useState<ManagerStudent | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<ManagerStudent | null>(null);
   const [retyping, setRetyping] = useState<ManagerStudent | null>(null);
   const changed = () => {
     setVersion((value) => value + 1);
@@ -220,11 +219,6 @@ export default function StudentsPage() {
                           Room type
                         </Button>
                       )}
-                      {student.group?.status !== "approved" && (
-                        <Button size="sm" variant="outline" onClick={() => setDeleting(student)}>
-                          Delete
-                        </Button>
-                      )}
                       </div>
                     </td>
                   </tr>
@@ -235,16 +229,6 @@ export default function StudentsPage() {
         )}
       </Card>
 
-      {deleting && (
-        <DeleteStudentDialog
-          student={deleting}
-          onClose={() => setDeleting(null)}
-          onDone={() => {
-            setDeleting(null);
-            changed();
-          }}
-        />
-      )}
       {retyping && (
         <RoomTypeDialog
           student={retyping}
@@ -359,53 +343,6 @@ function SingleRoomDialog({
             ))}
           </Select>
         )}
-        {error && <FormMessage tone="danger">{error}</FormMessage>}
-      </div>
-    </Dialog>
-  );
-}
-
-/** Removes a wrong or duplicate account. This cannot be undone. */
-function DeleteStudentDialog({
-  student,
-  onClose,
-  onDone,
-}: {
-  student: ManagerStudent;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const confirm = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.manager.deleteStudent(student.id);
-      onDone();
-    } catch (reason) {
-      setError(errorMessage(reason));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Dialog
-      open
-      title={`Delete ${student.full_name}?`}
-      confirmLabel="Delete student"
-      danger
-      busy={busy}
-      onConfirm={confirm}
-      onClose={() => !busy && onClose()}
-    >
-      <div className="grid gap-3">
-        <p>
-          The account {student.email} and all its answers are deleted for good. Use this for duplicates or wrongly
-          filled accounts. The student can register again later.
-        </p>
-        {student.group && <p>Their proposed group is removed too, so the other students can be grouped again.</p>}
         {error && <FormMessage tone="danger">{error}</FormMessage>}
       </div>
     </Dialog>

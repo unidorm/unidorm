@@ -41,18 +41,20 @@ def test_left_over_student_is_placed_with_a_group_made_by_hand(client):
     assert client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=c_headers).status_code == 403
 
 
-def test_manager_deletes_a_wrong_student_account(client):
+def test_wrong_student_account_is_deleted_from_the_terminal(client):
+    from app.db import students as cli
+
     a, a_headers = student(client, "Aliya Serikova", letters=QUIET)
     b, _ = student(client, "Dana Bekova", letters=QUIET_2)
     headers = manager(client)
     group = client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=headers).json()
 
-    # Students cannot delete anybody; unknown ids are 404.
-    assert client.delete(f"/api/manager/students/{b}", headers=a_headers).status_code == 403
-    assert client.delete("/api/manager/students/99999", headers=headers).status_code == 404
+    # There is no delete on the website.
+    assert client.delete(f"/api/manager/students/{b}", headers=headers).status_code == 405
+    assert cli.delete(["nobody@kbtu.kz"], yes=True) == 1
 
     # Deleting a student drops their proposed group; the other student is free again.
-    assert client.delete(f"/api/manager/students/{b}", headers=headers).status_code == 204
+    assert cli.delete(["Dana.Bekova@kbtu.kz"], yes=True) == 0
     assert client.get(f"/api/manager/groups/{group['id']}", headers=headers).status_code == 404
     rows = {row["id"]: row for row in client.get("/api/manager/students", headers=headers).json()}
     assert b not in rows and rows[a]["group"] is None
@@ -63,7 +65,8 @@ def test_manager_deletes_a_wrong_student_account(client):
     group = client.post("/api/manager/groups", json={"user_ids": [a, c]}, headers=headers).json()
     free = {"id": room(client, headers, "D-101")}
     assert client.post(f"/api/manager/groups/{group['id']}/approve", json={"room_id": free["id"]}, headers=headers).status_code == 200
-    assert client.delete(f"/api/manager/students/{a}", headers=headers).status_code == 409
+    assert cli.delete(["aliya.serikova@kbtu.kz"], yes=True) == 1
+    assert client.get("/api/auth/me", headers=a_headers).status_code == 200
 
 
 def test_manager_changes_room_type_until_the_student_is_grouped(client):

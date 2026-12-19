@@ -88,6 +88,13 @@ python -m app.db.demo_students
 python -m app.db.demo_students --remove
 ```
 
+Wrong or duplicate student accounts are deleted from the terminal only (there is no delete button on the website):
+
+```bash
+python -m app.db.students --list                   # all students: id, email, name, status
+python -m app.db.students --delete name@kbtu.kz    # asks to confirm; refused while in an approved group
+```
+
 The 15 questions come from the Week 3 F1 deliverable and live in `backend/app/db/survey_seed.py`.
 To change a question or add a category, edit that file and run `init_db` again; the frontend reads the structure from the API.
 
@@ -185,7 +192,6 @@ Phase 4 (housing manager only, 403 for students):
 | GET | `/api/manager/rooms/{id}` | Room, occupants, the approved group in it, proposed groups that fit |
 | GET | `/api/manager/students?q=&status=&room_id=&room_type=` | Students with room type, questionnaire, group and room |
 | POST | `/api/manager/groups` | Make a proposed group by hand from 2-4 students without a group (room type from group size) |
-| DELETE | `/api/manager/students/{id}` | Delete a wrong or duplicate student account (not while in an approved group) |
 | PUT | `/api/manager/students/{id}/room-type` | Change a student's room type before they are in a group or room |
 | GET | `/api/manager/groups?status=` | Proposed and approved groups with category scores and red flag counts |
 | GET | `/api/manager/groups/{id}` | One group: categories, every pair, red flags |
