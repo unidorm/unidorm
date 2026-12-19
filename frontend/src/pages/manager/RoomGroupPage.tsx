@@ -21,7 +21,7 @@ export default function RoomGroupPage() {
   const groupId = Number(useParams().groupId);
   const load = useCallback((signal: AbortSignal) => api.manager.group(groupId, signal), [groupId]);
   const { data, error, loading, reload, setData } = useApi(load);
-  const [dialog, setDialog] = useState<"approve" | "assign" | "reject" | null>(null);
+  const [dialog, setDialog] = useState<"approve" | "assign" | "reject" | "cancel" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
@@ -40,6 +40,24 @@ export default function RoomGroupPage() {
       setMessage({ tone: "danger", text: errorMessage(reason) });
       setDialog(null);
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancelApproval = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api.manager.revokeGroup(data.id);
+      setMessage({
+        tone: "success",
+        text: "Approval cancelled. The room is free again; the students can get another room type and are matched again in the next run.",
+      });
+      reload();
+    } catch (reason) {
+      setMessage({ tone: "danger", text: errorMessage(reason) });
+    } finally {
+      setDialog(null);
       setBusy(false);
     }
   };
@@ -114,6 +132,11 @@ export default function RoomGroupPage() {
               Assign room
             </Button>
           )}
+          {data.status === "approved" && (
+            <Button variant="outline" onClick={() => setDialog("cancel")}>
+              Cancel approval
+            </Button>
+          )}
         </div>
       )}
 
@@ -154,6 +177,21 @@ export default function RoomGroupPage() {
       >
         <p>
           {names} will not be placed together. They go back to the pool and are matched again in the next run.
+        </p>
+      </Dialog>
+      <Dialog
+        open={dialog === "cancel"}
+        title="Cancel this approval?"
+        confirmLabel="Cancel approval"
+        danger
+        busy={busy}
+        onConfirm={cancelApproval}
+        onClose={() => setDialog(null)}
+      >
+        <p>
+          {names} leave {data.room ? roomName(data.room) : "their room"} and go back to the matching pool. Their roommate
+          agreement is cancelled. You can then change their room type on the Students page, run matching again or make a
+          group by hand.
         </p>
       </Dialog>
     </>

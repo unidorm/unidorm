@@ -145,3 +145,54 @@ def test_empty_rooms_are_changed_from_the_terminal_but_used_rooms_stay(client, c
     out = capsys.readouterr().out
     assert "2 rooms" in out and "locked" in out and "EMPTY" in out
     assert "double  have   2   need   1   (2 female)" in out
+
+
+def test_rooms_are_brought_to_the_pilot_layout_without_touching_approved_rooms(client):
+    from sqlalchemy import text
+
+    from app.db.init_db import ROOM_LAYOUT, fit_room_layout
+    from app.db.rooms_seed import add_rooms
+    from app.db.session import SessionLocal, engine
+
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM app_steps"))
+    # The old layout: 2 singles, 6 doubles, 4 triples, 4 quads; one quad is held by an approved group.
+    add_rooms([
+        ("Block A", 2, range(201, 207), 2), ("Block A", 3, range(301, 305), 3),
+        ("Block B", 2, range(201, 205), 4), ("Block B", 3, range(301, 303), 1),
+    ])
+    headers = manager(client)
+    ids = [student(client, name, room="quad", letters=QUIET)[0] for name in ("Aliya Serikova", "Dana Bekova", "Saule Akhmet", "Zhanel Nurgali")]
+    group = client.post("/api/manager/groups", json={"user_ids": ids}, headers=headers).json()
+    rooms = {(r["building"], r["number"]): r for r in client.get("/api/manager/rooms", headers=headers).json()}
+    held = rooms[("Block B", "204")]["id"]
+    assert client.post(f"/api/manager/groups/{group['id']}/approve", json={"room_id": held}, headers=headers).status_code == 200
+
+    with SessionLocal() as db:
+        assert len(fit_room_layout(db)) == 2
+    rooms = client.get("/api/manager/rooms", headers=headers).json()
+    counts = {c: sum(1 for r in rooms if r["capacity"] == c) for c in ROOM_LAYOUT}
+    assert counts == ROOM_LAYOUT
+    assert next(r for r in rooms if r["id"] == held)["capacity"] == 4
+
+    # Done once: a room added later on the Rooms page stays as it is.
+    room(client, headers, "999", capacity=4)
+    with SessionLocal() as db:
+        assert fit_room_layout(db) == []
+
+
+
+def test_approval_is_cancelled_and_students_can_change_room_type(client):
+    a, a_headers = student(client, "Aliya Serikova", letters=QUIET)
+    b, _ = student(client, "Dana Bekova", letters=QUIET_2)
+    headers = manager(client)
+    group = client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=headers).json()
+    first = room(client, headers, "201")
+    assert client.post(f"/api/manager/groups/{group['id']}/approve", json={"room_id": first}, headers=headers).status_code == 200
+    assert client.put(f"/api/manager/students/{a}/room-type", json={"room_type": "triple"}, headers=headers).status_code == 409
+
+    # The "Cancel approval" button on the group page.
+    assert client.post(f"/api/manager/groups/{group['id']}/revoke", headers=headers).status_code == 200
+    rooms = {r["id"]: r for r in client.get("/api/manager/rooms", headers=headers).json()}
+    assert rooms[first]["status"] == "available"
+    assert client.put(f"/api/manager/students/{a}/room-type", json={"room_type": "triple"}, headers=headers).status_code == 200
