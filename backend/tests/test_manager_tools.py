@@ -1,4 +1,4 @@
-"""Housing Office tools for real use: groups made by hand, password reset, room type change (real PostgreSQL)."""
+"""Housing Office tools for real use: groups made by hand, deleting wrong accounts, room type change (real PostgreSQL)."""
 
 import os
 
@@ -41,31 +41,29 @@ def test_left_over_student_is_placed_with_a_group_made_by_hand(client):
     assert client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=c_headers).status_code == 403
 
 
-def test_password_reset_and_change(client):
-    a, a_headers = student(client, "Aliya Serikova")
+def test_manager_deletes_a_wrong_student_account(client):
+    a, a_headers = student(client, "Aliya Serikova", letters=QUIET)
+    b, _ = student(client, "Dana Bekova", letters=QUIET_2)
     headers = manager(client)
-    response = client.post(f"/api/manager/students/{a}/reset-password", headers=headers)
-    assert response.status_code == 200
-    temporary = response.json()["temporary_password"]
-    assert len(temporary) == 10
+    group = client.post("/api/manager/groups", json={"user_ids": [a, b]}, headers=headers).json()
 
-    # Old sign-ins end, the old password stops working, the temporary one works.
-    assert client.get("/api/auth/me", headers=a_headers).status_code == 401
-    assert client.post("/api/auth/login", json={"email": "aliya.serikova@kbtu.kz", "password": PASSWORD}).status_code == 401
-    login = client.post("/api/auth/login", json={"email": "aliya.serikova@kbtu.kz", "password": temporary})
-    assert login.status_code == 200
-    new_headers = {"Authorization": f"Bearer {login.json()['token']}"}
+    # Students cannot delete anybody; unknown ids are 404.
+    assert client.delete(f"/api/manager/students/{b}", headers=a_headers).status_code == 403
+    assert client.delete("/api/manager/students/99999", headers=headers).status_code == 404
 
-    wrong = client.put("/api/auth/password", json={"current_password": "nope", "new_password": "fresh2026pass"}, headers=new_headers)
-    assert wrong.status_code == 400
-    weak = client.put("/api/auth/password", json={"current_password": temporary, "new_password": "short"}, headers=new_headers)
-    assert weak.status_code == 422
-    ok = client.put("/api/auth/password", json={"current_password": temporary, "new_password": "fresh2026pass"}, headers=new_headers)
-    assert ok.status_code == 204
-    assert client.post("/api/auth/login", json={"email": "aliya.serikova@kbtu.kz", "password": "fresh2026pass"}).status_code == 200
+    # Deleting a student drops their proposed group; the other student is free again.
+    assert client.delete(f"/api/manager/students/{b}", headers=headers).status_code == 204
+    assert client.get(f"/api/manager/groups/{group['id']}", headers=headers).status_code == 404
+    rows = {row["id"]: row for row in client.get("/api/manager/students", headers=headers).json()}
+    assert b not in rows and rows[a]["group"] is None
+    assert client.post("/api/auth/login", json={"email": "dana.bekova@kbtu.kz", "password": PASSWORD}).status_code == 401
 
-    assert client.post(f"/api/manager/students/{a}/reset-password", headers=new_headers).status_code == 403
-    assert client.post("/api/manager/students/9999/reset-password", headers=headers).status_code == 404
+    # A student in an approved group is refused.
+    c, _ = student(client, "Zarina Ospanova", letters=QUIET_2)
+    group = client.post("/api/manager/groups", json={"user_ids": [a, c]}, headers=headers).json()
+    free = {"id": room(client, headers, "D-101")}
+    assert client.post(f"/api/manager/groups/{group['id']}/approve", json={"room_id": free["id"]}, headers=headers).status_code == 200
+    assert client.delete(f"/api/manager/students/{a}", headers=headers).status_code == 409
 
 
 def test_manager_changes_room_type_until_the_student_is_grouped(client):

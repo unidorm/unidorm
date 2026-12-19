@@ -66,8 +66,7 @@ export default function HelpPage() {
             <p className="mt-1 text-sm leading-relaxed text-muted">
               {housingContact
                 ? `Call or message the Housing Office: ${housingContact}.`
-                : "Write to the Housing Office team through your KBTU contacts."}{" "}
-              Forgot your password? The Housing Office gives you a temporary one, and you change it on your Home page.
+                : "Write to the Housing Office team through your KBTU contacts."}
             </p>
           </div>
         </div>

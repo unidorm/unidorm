@@ -36,7 +36,7 @@ export default function StudentsPage() {
   const [removing, setRemoving] = useState<ManagerStudent | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [resetting, setResetting] = useState<ManagerStudent | null>(null);
+  const [deleting, setDeleting] = useState<ManagerStudent | null>(null);
   const [retyping, setRetyping] = useState<ManagerStudent | null>(null);
   const changed = () => {
     setVersion((value) => value + 1);
@@ -220,9 +220,11 @@ export default function StudentsPage() {
                           Room type
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => setResetting(student)}>
-                        Reset password
-                      </Button>
+                      {student.group?.status !== "approved" && (
+                        <Button size="sm" variant="outline" onClick={() => setDeleting(student)}>
+                          Delete
+                        </Button>
+                      )}
                       </div>
                     </td>
                   </tr>
@@ -233,7 +235,16 @@ export default function StudentsPage() {
         )}
       </Card>
 
-      {resetting && <ResetPasswordDialog student={resetting} onClose={() => setResetting(null)} />}
+      {deleting && (
+        <DeleteStudentDialog
+          student={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={() => {
+            setDeleting(null);
+            changed();
+          }}
+        />
+      )}
       {retyping && (
         <RoomTypeDialog
           student={retyping}
@@ -354,22 +365,27 @@ function SingleRoomDialog({
   );
 }
 
-/** A student forgot the password: the manager makes a temporary one and tells it to the student in person. */
-function ResetPasswordDialog({ student, onClose }: { student: ManagerStudent; onClose: () => void }) {
-  const [password, setPassword] = useState<string | null>(null);
+/** Removes a wrong or duplicate account. This cannot be undone. */
+function DeleteStudentDialog({
+  student,
+  onClose,
+  onDone,
+}: {
+  student: ManagerStudent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const confirm = async () => {
-    if (password) return onClose();
     setBusy(true);
     setError(null);
     try {
-      const result = await api.manager.resetPassword(student.id);
-      setPassword(result.temporary_password);
+      await api.manager.deleteStudent(student.id);
+      onDone();
     } catch (reason) {
       setError(errorMessage(reason));
-    } finally {
       setBusy(false);
     }
   };
@@ -377,29 +393,19 @@ function ResetPasswordDialog({ student, onClose }: { student: ManagerStudent; on
   return (
     <Dialog
       open
-      title={password ? "Temporary password" : `Reset the password of ${student.full_name}?`}
-      confirmLabel={password ? "Done" : "Reset password"}
+      title={`Delete ${student.full_name}?`}
+      confirmLabel="Delete student"
+      danger
       busy={busy}
       onConfirm={confirm}
       onClose={() => !busy && onClose()}
     >
       <div className="grid gap-3">
-        {password ? (
-          <>
-            <p>
-              Give this password to {student.full_name} ({student.email}). It is shown only once. The student can change
-              it on the Home page after signing in.
-            </p>
-            <p className="rounded-lg bg-surface-sunken px-4 py-3 text-center font-mono text-lg font-semibold tracking-wider">
-              {password}
-            </p>
-          </>
-        ) : (
-          <p>
-            The old password stops working and the student is signed out everywhere. You will see a new temporary
-            password to give to the student.
-          </p>
-        )}
+        <p>
+          The account {student.email} and all its answers are deleted for good. Use this for duplicates or wrongly
+          filled accounts. The student can register again later.
+        </p>
+        {student.group && <p>Their proposed group is removed too, so the other students can be grouped again.</p>}
         {error && <FormMessage tone="danger">{error}</FormMessage>}
       </div>
     </Dialog>

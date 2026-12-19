@@ -8,7 +8,6 @@ The algorithm only proposes groups. A group becomes final, and its students are 
 only when a housing manager approves it here (approve_into_room / assign_room).
 """
 
-import secrets
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
@@ -16,8 +15,6 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.security import hash_password
-from app.models.auth_session import AuthSession
 from app.models.matching import GroupStatus, MatchingRun, RoommateGroup, RoommateGroupMember
 from app.models.room import Room, RoomAssignment
 from app.models.survey import ResponseStatus, SurveyResponse
@@ -40,7 +37,6 @@ from app.schemas.manager import (
     RoomOut,
     RoomRefOut,
     StudentGroupRef,
-    TemporaryPasswordOut,
 )
 from app.services import agreement as agreement_service
 from app.services import matching_service as ms
@@ -747,17 +743,29 @@ def create_group(db: Session, user_ids: list[int], manager: User) -> ManagerGrou
     return group_detail(db, group.id)
 
 
-def reset_password(db: Session, user_id: int) -> TemporaryPasswordOut:
-    """For a student who forgot their password: a new temporary password, and every old sign-in ends."""
-    user = db.scalar(select(User).where(User.id == user_id, User.role == UserRole.STUDENT))
+def delete_student(db: Session, user_id: int) -> None:
+    """Removes a wrong or duplicate student account and everything it owns (answers, sign-ins, feedback,
+    requests). A proposed group with the student is dropped, so the others can be grouped again.
+    Students in an approved group are refused: that decision is undone on the group page first."""
+    user = db.scalar(select(User).where(User.id == user_id, User.role == UserRole.STUDENT).with_for_update())
     if user is None:
         raise _not_found(f"No student with id {user_id}.")
-    alphabet = "abcdefghjkmnpqrstuvwxyz"
-    temporary = "".join(secrets.choice(alphabet) for _ in range(6)) + "".join(secrets.choice("23456789") for _ in range(4))
-    user.password_hash = hash_password(temporary)
-    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+    groups = db.scalars(
+        select(RoommateGroup)
+        .join(RoommateGroupMember, RoommateGroupMember.group_id == RoommateGroup.id)
+        .where(RoommateGroupMember.user_id == user.id)
+    ).all()
+    if any(group.status == GroupStatus.APPROVED for group in groups):
+        raise _conflict(
+            f"{user.full_name} is in an approved roommate group. Undo that group on its page first, then delete."
+        )
+    proposed = [group.id for group in groups if group.status == GroupStatus.PROPOSED]
+    if proposed:
+        db.execute(delete(RoommateGroup).where(RoommateGroup.id.in_(proposed)))
+    # The database removes everything else that belongs to the student (ON DELETE CASCADE).
+    db.execute(delete(User).where(User.id == user.id))
     db.commit()
-    return TemporaryPasswordOut(temporary_password=temporary)
+    db.expunge_all()
 
 
 def change_room_type(db: Session, user_id: int, room_type: RoomType) -> ManagerStudentOut:

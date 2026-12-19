@@ -4,7 +4,7 @@ Scores come from the Phase 3 matching algorithm; these endpoints never approve a
 own. A group is only approved, and its students only placed in a room, by an explicit POST from a manager.
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_manager
@@ -28,7 +28,6 @@ from app.schemas.manager import (
     Severity,
     SingleRoomIn,
     RoomTypeIn,
-    TemporaryPasswordOut,
     StudentStatus,
 )
 from app.services import manager as service
@@ -146,10 +145,11 @@ def create_group(data: MembersIn, manager: User = Depends(require_manager), db: 
     return service.create_group(db, data.user_ids, manager)
 
 
-@router.post("/students/{user_id}/reset-password", response_model=TemporaryPasswordOut)
-def reset_password(user_id: int, db: Session = Depends(get_db)) -> TemporaryPasswordOut:
-    """A temporary password for a student who forgot theirs; shown once, the student changes it after signing in."""
-    return service.reset_password(db, user_id)
+@router.delete("/students/{user_id}", status_code=204)
+def delete_student(user_id: int, db: Session = Depends(get_db)) -> Response:
+    """Deletes a wrong or duplicate student account. Refused while the student is in an approved group."""
+    service.delete_student(db, user_id)
+    return Response(status_code=204)
 
 
 @router.put("/students/{user_id}/room-type", response_model=ManagerStudentOut)

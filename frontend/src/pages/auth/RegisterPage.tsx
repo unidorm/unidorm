@@ -10,12 +10,21 @@ import { errorMessage } from "../../services/apiClient";
 /** Same as ALLOWED_EMAIL_DOMAINS on the backend (default kbtu.kz). */
 const UNIVERSITY_DOMAIN = "kbtu.kz";
 
-type Field = "fullName" | "email" | "password" | "confirm";
+type Field = "firstName" | "lastName" | "email" | "password" | "confirm";
+
+/** Letters (Latin, Cyrillic, Kazakh), with a hyphen or apostrophe inside, e.g. "Anna-Maria". */
+const NAME = /^[\p{L}]+(?:[-' ][\p{L}]+)*$/u;
+const clean = (value: string) => value.trim().split(/\s+/).join(" ");
 
 /** Same rules as the backend (app/schemas/auth.py), checked here first for quick feedback. */
 function validate(values: Record<Field, string>): Partial<Record<Field, string>> {
   const errors: Partial<Record<Field, string>> = {};
-  if (values.fullName.trim().split(/\s+/).join(" ").length < 2) errors.fullName = "Enter your full name.";
+  const first = clean(values.firstName);
+  const last = clean(values.lastName);
+  if (!first) errors.firstName = "Enter your first name.";
+  else if (first.length < 2 || !NAME.test(first)) errors.firstName = "Use letters only, at least 2.";
+  if (!last) errors.lastName = "Enter your last name.";
+  else if (last.length < 2 || !NAME.test(last)) errors.lastName = "Use letters only, at least 2.";
   const email = values.email.trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = "Enter a valid email address.";
   else if (!email.endsWith(`@${UNIVERSITY_DOMAIN}`) && !email.endsWith(`.${UNIVERSITY_DOMAIN}`))
@@ -30,7 +39,7 @@ function validate(values: Record<Field, string>): Partial<Record<Field, string>>
 export default function RegisterPage() {
   const { register, status } = useAuth();
   const navigate = useNavigate();
-  const [values, setValues] = useState<Record<Field, string>>({ fullName: "", email: "", password: "", confirm: "" });
+  const [values, setValues] = useState<Record<Field, string>>({ firstName: "", lastName: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -54,7 +63,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       justRegistered.current = true;
-      await register(values.fullName.trim(), values.email.trim(), values.password);
+      await register(`${clean(values.firstName)} ${clean(values.lastName)}`, values.email.trim(), values.password);
       navigate(ROUTES.student.home, { replace: true, state: { welcome: true } });
     } catch (error) {
       justRegistered.current = false;
@@ -68,9 +77,12 @@ export default function RegisterPage() {
     <AuthLayout title="Create your account" subtitle="For KBTU students who apply for a room in Jastar City.">
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
         {formError && <FormMessage tone="danger">{formError}</FormMessage>}
-        <Input id="register-name" label="Full name" autoComplete="name" placeholder="Aliya Serikova"
-          hint="First name, then last name."
-          value={values.fullName} onChange={set("fullName")} error={errors.fullName} />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input id="register-first-name" label="First name" autoComplete="given-name" placeholder="Aliya"
+            value={values.firstName} onChange={set("firstName")} error={errors.firstName} />
+          <Input id="register-last-name" label="Last name" autoComplete="family-name" placeholder="Serikova"
+            value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
+        </div>
         <Input id="register-email" label="Email" type="email" autoComplete="email" placeholder="name@kbtu.kz"
           hint="Only KBTU emails (@kbtu.kz) can register."
           value={values.email} onChange={set("email")} error={errors.email} />

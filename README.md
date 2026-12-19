@@ -162,7 +162,6 @@ Each portal needs a signed-in user with that role and loads its data from the AP
 | POST | `/api/auth/login` | Sign in, returns a token |
 | POST | `/api/auth/logout` | End the current session (204) |
 | GET | `/api/auth/me` | The signed-in user |
-| PUT | `/api/auth/password` | Change your own password (current + new password) |
 | GET | `/api/student/dashboard` | User, room preference, questionnaire status |
 | GET / PUT | `/api/student/room-preference` | Read / save the room type (`single`, `double`, `triple`, `quad`) |
 | GET | `/api/survey` | Categories, questions and options |
@@ -186,7 +185,7 @@ Phase 4 (housing manager only, 403 for students):
 | GET | `/api/manager/rooms/{id}` | Room, occupants, the approved group in it, proposed groups that fit |
 | GET | `/api/manager/students?q=&status=&room_id=&room_type=` | Students with room type, questionnaire, group and room |
 | POST | `/api/manager/groups` | Make a proposed group by hand from 2-4 students without a group (room type from group size) |
-| POST | `/api/manager/students/{id}/reset-password` | New temporary password for a student (shown once; old sessions end) |
+| DELETE | `/api/manager/students/{id}` | Delete a wrong or duplicate student account (not while in an approved group) |
 | PUT | `/api/manager/students/{id}/room-type` | Change a student's room type before they are in a group or room |
 | GET | `/api/manager/groups?status=` | Proposed and approved groups with category scores and red flag counts |
 | GET | `/api/manager/groups/{id}` | One group: categories, every pair, red flags |
