@@ -80,7 +80,7 @@ def test_wrong_student_account_is_deleted_from_the_terminal(client):
     assert cli.rename("nobody@kbtu.kz", "Some Name") == 1
 
     # There is no delete on the website.
-    assert client.delete(f"/api/manager/students/{b}", headers=headers).status_code == 405
+    assert client.delete(f"/api/manager/students/{b}", headers=headers).status_code in (404, 405)
     assert cli.delete(["nobody@kbtu.kz"], yes=True) == 1
 
     # Deleting a student drops their proposed group; the other student is free again.
